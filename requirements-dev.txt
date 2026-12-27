@@ -1,0 +1,8 @@
+# Linux owner workspace. No Python runtime is needed on the public host.
+cryptography>=46.0.5
+# Independent comparison, used only by tests/validate_model.py
+decotengu==0.14.1
+ruff==0.17.8
+
+# Release inventory and schema check only
+jsonschema>=4.19.2

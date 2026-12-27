@@ -1,0 +1,117 @@
+    <div id="proof" hidden>
+      <button id="edit-proof" class="outline">Edit plan</button>
+      <strong>Guest preview</strong>
+      <button id="send-proof" class="primary">Share link</button>
+    </div>
+    <section id="dossier" hidden>
+      <div id="itinerary"></div>
+      <article id="emergency" class="stop-card" aria-labelledby="emergency-title">
+        <small id="emergency-title">In case of emergency</small>
+        <button class="primary wide" id="emergency-info" type="button" aria-haspopup="dialog">Emergency Information</button>
+      </article>
+    </section>
+    <section id="plan" hidden>
+      <div class="work-title">
+        <div><small id="step-count"></small><h1 id="step-title" tabindex="-1"></h1></div>
+        <div class="step-switch" role="group" aria-label="Step view">
+          <button id="step-edit">Edit</button><button id="step-view">Guest view</button>
+        </div>
+      </div>
+      <div id="compose-state" role="status" hidden></div>
+      <div id="editor-error" role="alert" tabindex="-1" hidden></div>
+      <div id="composer" class="work-card">
+        <label>Outing date · Mountain time<input id="date" autocomplete="off" type="date" required></label>
+        <label>Meeting time · Mountain time<input type="time" id="time" autocomplete="off" required></label>
+        <label id="meeting">Meeting details<input id="meet" required autocomplete="off" maxlength="70" placeholder="{{meetingHint}}"></label>
+        <label class="check"><input type="checkbox" id="personalize" autocomplete="off"><span id="personal-label">Include a name and welcome</span></label>
+        <div id="personal" hidden>
+          <label>Display name<input id="host" maxlength="40" autocomplete="off"></label>
+          <label>Message<input id="message" maxlength="180" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="work-card" id="route-step">
+        <label>Dive objective<select id="goal" required></select></label>
+        <p id="route-copy"></p>
+        <p class="fine" id="draft-origin"></p>
+        <button class="text" id="standard-plan">Use the example route and limits</button>
+        <button class="text" id="copyGroup" hidden>Use the received route and limits</button>
+      </div>
+      <div class="work-card limits-card" id="limits-step">
+        <div class="work-title"><h2>Depth &amp; time</h2>
+        <select id="units" aria-label="Proposal units"><option value="US">ft / psi</option><option value="SI">m / bar</option></select>
+        </div>
+        <button id="bed-limit" hidden class="outline wide"></button>
+        <button id="build-swim" class="outline wide" hidden>Edit a timed swim</button>
+        <div id="pending-swim" class="trial" hidden></div>
+        <div id="draft-swim" hidden></div>
+        <div id="limit-plot">
+          <div class="limit-stats">
+            <div>Depth limit<strong id="limit-depth"></strong></div>
+            <div>Total time<strong id="limit-duration"></strong></div>
+            <div>Gas<strong id="limit-mix"></strong></div>
+          </div>
+          <div id="plot-bounds" hidden></div>
+          <div id="plot-scale"></div>
+        </div>
+        <div id="numbers"></div>
+        <p class="fine">Count from the start of descent until everyone surfaces. Allow time for travel and any stops. A total alone gives no schedule.</p>
+        <div id="site-reference"><span data-i="Mountain"></span></div>
+        <button id="restore-height" class="text" hidden>Use site elevation</button>
+      </div>
+      <div id="gas-panel" class="work-card">
+        <h2><span data-i="SlidersHorizontal"></span>Gas &amp; pressures</h2>
+        <div id="mix-row">
+          <label>Breathing gas<select id="blend"><option value="21">Air</option><option value="32">EAN32</option><option value="36">EAN36</option><option value="custom">Custom O₂</option></select></label>
+        </div>
+        <p id="percent-help" class="fine" hidden>Enter oxygen as a percent. For EAN32, enter 32.</p>
+        <div id="pressures"></div>
+        <p class="notice" role="alert" hidden id="issue"></p>
+      <details id="differences">
+        <summary>Compare my pressures</summary>
+        <div id="comparison" aria-live="polite" aria-atomic="true"></div>
+        <p class="fine" id="gap-note" hidden>These differences can’t tell you how much gas you’ll need.</p>
+      </details>
+      </div>
+      <div class="work-card" id="logbook-card">
+        <label class="check" id="leader-consent"><input type="checkbox" id="add-leader" autocomplete="off">Share a MySSI buddy QR code</label>
+        <div id="leader-fields" hidden>
+          <p>Ask permission to share this buddy’s name, diver ID, email and any SSI Pro ID.</p>
+          <label id="scan-label">Read a MySSI QR photo<input id="buddy-photo" type="file" accept="image/jpeg,image/png,image/webp"></label>
+          <p class="fine">Your photo stays on this device. You can also enter the details below.</p>
+          <p role="status" id="scan-status"></p>
+          <div class="grid"><label>First name<input id="first-name" autocomplete="off" maxlength="32"></label>
+            <label>Last name<input id="last-name" autocomplete="off" maxlength="32"></label></div>
+          <label>Diver ID<input id="member" autocomplete="off" maxlength="24"></label>
+          <label>SSI Pro ID (optional)<input id="professional" inputmode="numeric" maxlength="24" autocomplete="off"></label>
+          <label>Email<input id="mail" autocomplete="off" type="email" maxlength="80"></label>
+        </div>
+      </div>
+      <div id="prep-panel" class="work-card prep-card">
+        <div id="tank-notes">
+          <h2>Cylinders &amp; surface rates</h2>
+          <p class="fine">Add each diver. Use the cylinder each rate came from. We check every diver at the planned starting pressure. These details stay on this device.</p>
+          <div id="divers-caption" class="fine"></div>
+          <div id="divers"></div>
+          <button id="add-diver" class="text"><span data-i="Plus"></span>Add a diver</button>
+          <div id="team-actions" hidden>
+            <p class="fine">Try your cylinders and rates on an example swim. Your team details stay in this tab.</p>
+            <button id="team-replay" class="primary wide"></button>
+            <p id="team-issue" class="notice" role="alert" hidden></p>
+          </div>
+        </div>
+        <div class="paper" id="gas-check" role="status"></div>
+        <button class="text" id="reset">Reset dive values</button>
+      </div>
+      <button class="text" id="clearInvite">Clear invitation details</button>
+      <div id="step-guest" hidden></div>
+      <div class="row" id="step-nav">
+        <button class="outline" id="step-back">Back</button>
+        <button class="primary" id="step-next">Next</button>
+      </div>
+    </section>
+    <section id="brief" hidden>
+      <small id="brief-source"></small>
+      <h1 tabindex="-1">Briefing</h1>
+      <button id="pre-dive" class="primary wide">Pre-Dive</button>
+      <button id="post-dive" class="outline wide">Post-Dive</button>
+    </section>

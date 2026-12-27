@@ -1,0 +1,634 @@
+/* Lesson setup stays in the owner shell. The audience receives a separate display. */
+.lesson-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(315px, 1fr);
+  align-items: start;
+  gap: 21px;
+}
+.lesson-setup,
+.teaching-studio,
+.lesson-title,
+.class-ended,
+.curtain,
+.clip-copy {
+  display: grid;
+  min-width: 0;
+}
+.teaching-studio,
+.lesson-setup {
+  gap: 19px;
+}
+.lesson-setup {
+  padding: clamp(17px, 2vw, 28px);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+  background: var(--surface);
+}
+.lesson-title {
+  gap: 6px;
+  overflow-wrap: anywhere;
+}
+.lesson-title h2 {
+  font-size: clamp(1.42rem, 2.2vw, 2rem);
+}
+.lesson-preview {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  container-type: inline-size;
+  aspect-ratio: 16/9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: #06131e;
+}
+.lesson-preview .project-page {
+  max-height: 54vh;
+}
+.preview-pager {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  align-items: center;
+  gap: 9px;
+}
+.preview-pager :is(.icon-button, select) {
+  width: 100%;
+  min-width: 0;
+}
+.lesson-prefs {
+  gap: 18px;
+}
+.lesson-prefs select {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+.lesson-prefs .invalid:empty {
+  display: none;
+}
+.lesson-prefs .button.primary {
+  width: 100%;
+}
+.lesson-modes {
+  margin-bottom: 18px;
+  max-width: 430px;
+}
+.inline-action {
+  font-weight: 750;
+  text-decoration: underline;
+  color: var(--bright);
+}
+.lecture[open] {
+  background: #050e18;
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  max-width: none;
+  max-height: none;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+.lecture::backdrop {
+  background: #030811;
+}
+.lecture-top,
+.lecture-bottom,
+.project-title,
+.lecture-right,
+.project-actions,
+.slide-navigation {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.lecture-top,
+.lecture-bottom {
+  justify-content: space-between;
+  background: #0b1c2a;
+  z-index: 5;
+  padding: 14px clamp(14px, 2vw, 32px);
+}
+.lecture-top {
+  padding-top: max(12px, env(safe-area-inset-top));
+  border-bottom: 1px solid var(--line);
+}
+.lecture-bottom {
+  padding-bottom: max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+.lecture-heading {
+  font: 600 clamp(1.1rem, 1.5vw, 1.42rem) var(--display);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.project-title > .glyph {
+  color: var(--aqua);
+  width: 24px;
+  height: 24px;
+}
+.lecture-top:has(.button:not([hidden])) .project-title {
+  display: none;
+}
+.lecture-top .button {
+  flex: none;
+}
+.lecture-right {
+  flex: none;
+}
+.lecture-status {
+  font-size: 0.78rem;
+  color: var(--amber);
+}
+.lecture-status:empty {
+  display: none;
+}
+.lecture :is(.lecture-bottom, .lecture-top) :is(button, select) {
+  min-height: 48px;
+  white-space: nowrap;
+}
+.lecture :is(.lecture-bottom, .lecture-top) .icon-button {
+  width: 48px;
+  height: 48px;
+}
+.lecture .end-class {
+  padding: 0 10px;
+  color: var(--ink);
+}
+.slide-navigation {
+  flex: none;
+}
+.slide-counter {
+  font: 500 clamp(0.95rem, 1.37vw, 1.24rem) var(--mono);
+  white-space: nowrap;
+}
+.project-actions select {
+  min-width: 165px;
+  max-width: 310px;
+  width: 24vw;
+}
+.project-screen {
+  overflow: auto;
+  min-height: 0;
+  min-width: 0;
+  overscroll-behavior: contain;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(100%, auto);
+}
+.project-extra,
+.project-material {
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+}
+.project-material {
+  height: 100%;
+  touch-action: pan-y pinch-zoom;
+}
+.project-page {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  max-width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  display: block;
+  background: #030a12;
+}
+.original-slide {
+  overflow-wrap: anywhere;
+  display: grid;
+  grid-template-columns: minmax(0, 0.94fr) minmax(0, 1fr);
+  gap: 4.4cqw;
+  align-items: center;
+  min-height: 100%;
+  width: 100%;
+  padding: 5cqw;
+  background: radial-gradient(ellipse at 80% 45%, #104251, #091c2a 45%, #061420 94%);
+}
+.slide-copy {
+  display: grid;
+  gap: 1.6cqw;
+  min-width: 0;
+}
+.slide-copy h2 {
+  font-size: clamp(1.27rem, 4.2cqw, 5.13rem);
+  letter-spacing: -0.047em;
+  line-height: 1.1;
+}
+.slide-copy .eyebrow {
+  font-size: clamp(0.63rem, 1.32cqw, 1.32rem);
+}
+.slide-copy p {
+  font-size: clamp(1rem, 2.02cqw, 2.58rem);
+  line-height: 1.46;
+  color: #cbe2f0;
+}
+.slide-art {
+  min-width: 0;
+  overflow: hidden;
+  border-radius: 2.1cqw;
+  border: 1px solid #68d5df45;
+  box-shadow: 0 18px 48px #01121f88;
+}
+.slide-art img {
+  width: 100%;
+  display: block;
+  max-width: none;
+}
+.project-material,
+.project-extra {
+  container-type: inline-size;
+}
+.lesson-preview .slide-copy h2 {
+  font-size: clamp(1.06rem, 4.6cqw, 2.32rem);
+}
+.lesson-preview .slide-copy p {
+  font-size: clamp(0.8rem, 2.63cqw, 1.4rem);
+}
+.lesson-preview .slide-copy .eyebrow {
+  font-size: clamp(0.6rem, 1.86cqw, 1rem);
+}
+.project-extra .experiment {
+  align-self: start;
+  width: 100%;
+  max-width: 1720px;
+  padding: clamp(13px, 2.5vw, 33px);
+}
+.project-extra .demo-visual {
+  top: 0;
+}
+.project-extra .model-stage {
+  height: clamp(330px, calc(100dvh - 286px), 970px);
+}
+.project-extra .demo-pad p,
+.project-extra .teaching-note p {
+  font-size: clamp(0.99rem, 1.1vw, 1.36rem);
+}
+.project-extra .demo-pad h2 {
+  font-size: clamp(1.3rem, 1.5vw, 1.71rem);
+}
+.curtain,
+.class-ended {
+  place-content: center;
+  justify-items: center;
+  gap: 22px;
+  background: #04111f;
+  text-align: center;
+  padding: 18px;
+}
+.curtain .glyph,
+.class-ended .glyph {
+  color: var(--aqua);
+}
+.curtain .button .glyph {
+  color: inherit;
+}
+.curtain {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  font: 600 clamp(1.7rem, 4vw, 4rem) var(--display);
+}
+.class-ended {
+  min-height: 100dvh;
+}
+.lecture-clip {
+  display: grid;
+  grid-template-columns: minmax(0, 1.85fr) minmax(300px, 1fr);
+  gap: 28px;
+  align-items: center;
+  width: 100%;
+  padding: 2.5vw;
+}
+.lecture-clip video {
+  display: block;
+  width: 100%;
+  max-height: calc(100dvh - 236px);
+  background: #02090d;
+}
+.clip-copy {
+  gap: 18px;
+}
+.clip-copy h2 {
+  font-size: clamp(1.46rem, 2.58vw, 3.15rem);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1080px) {
+  .lecture :is(.lecture-bottom, .project-actions) {
+    gap: 8px;
+  }
+  .project-actions select {
+    width: 23vw;
+  }
+  .lesson-layout {
+    grid-template-columns: minmax(0, 1.4fr) minmax(280px, 1fr);
+    gap: 14px;
+  }
+  .lesson-preview {
+    aspect-ratio: 4/3;
+  }
+}
+@media (max-width: 960px) {
+  .lesson-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson-preview {
+    aspect-ratio: auto;
+    min-height: 190px;
+  }
+  .project-extra .model-stage,
+  .project-extra .demo-visual:has(.demo-readings) .model-stage {
+    height: clamp(180px, 29svh, 365px);
+  }
+  .lecture :is(.lecture-top, .lecture-bottom) .icon-button {
+    min-height: 43px;
+    width: 43px;
+    height: 43px;
+  }
+  .project-actions .button {
+    min-height: 42px;
+    font-size: 0.86rem;
+    padding: 0 14px;
+  }
+  .project-actions select {
+    font-size: 0.88rem;
+  }
+  .slide-navigation {
+    gap: 9px;
+  }
+  .project-actions .button .glyph {
+    display: none;
+  }
+}
+@media (max-width: 780px) {
+  .lecture-top,
+  .lecture-bottom {
+    padding: 9px 12px;
+    gap: 9px;
+  }
+  .lecture-top {
+    padding-top: max(9px, env(safe-area-inset-top));
+  }
+  .lecture-bottom {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    padding-bottom: max(10px, env(safe-area-inset-bottom));
+  }
+  .project-actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    width: 100%;
+    max-width: 610px;
+  }
+  .lecture .lecture-bottom .project-actions :is(button, select) {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    min-height: 43px;
+  }
+  .lecture-right {
+    gap: 7px;
+  }
+  .lecture .end-class {
+    font-size: 0.86rem;
+    padding: 0 4px;
+  }
+  .lecture .lecture-top .button {
+    padding: 0 13px;
+    min-height: 43px;
+    font-size: 0.9rem;
+  }
+  .lecture .lecture-top .icon-button {
+    width: 40px;
+  }
+  .lecture-status {
+    display: none;
+  }
+  .project-title .glyph,
+  .lecture .end-class .glyph {
+    display: none;
+  }
+  .slide-navigation {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .lecture-clip {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px;
+  }
+  .lecture-clip video {
+    max-height: 40svh;
+  }
+  .clip-copy {
+    gap: 10px;
+  }
+  .clip-copy h2 {
+    font-size: 1.42rem;
+  }
+}
+@container (max-width:490px) {
+  .original-slide {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: center;
+    padding: 7cqw;
+    gap: 5cqw;
+  }
+  .slide-copy {
+    gap: 3cqw;
+  }
+  .slide-copy h2 {
+    font-size: clamp(1.58rem, 7.2cqw, 2.48rem);
+  }
+  .slide-copy p {
+    font-size: clamp(1rem, 4.4cqw, 1.3rem);
+  }
+  .slide-copy .eyebrow {
+    font-size: 0.69rem;
+  }
+  .slide-art {
+    border-radius: 13px;
+  }
+}
+@media (max-width: 560px) {
+  .project-actions {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .project-actions select {
+    grid-column: span 2;
+  }
+  .lecture .lecture-top .icon-button[aria-label*='full screen'] {
+    display: none;
+  }
+  .lecture-top:has(.button:not([hidden])) .end-class {
+    max-width: 87px;
+  }
+  .lesson-title .muted {
+    font-size: 0.87rem;
+  }
+  .lesson-preview .slide-art img {
+    max-height: 125px;
+    object-fit: contain;
+  }
+  .lesson-prefs {
+    gap: 14px;
+  }
+  .lecture-bottom .project-actions .button .glyph {
+    display: block;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .lecture-top,
+  .lecture-bottom {
+    display: flex;
+    gap: 8px;
+    padding: 5px 10px;
+  }
+  .lecture :is(.lecture-bottom, .lecture-top) :is(.button, .icon-button, select) {
+    min-height: 38px;
+    height: 38px;
+    font-size: 0.82rem;
+  }
+  .project-actions {
+    display: flex;
+    justify-content: end;
+  }
+  .project-actions .button {
+    width: auto !important;
+    min-width: fit-content !important;
+  }
+  .slide-navigation {
+    width: auto;
+  }
+  .project-actions select {
+    max-width: 260px !important;
+  }
+  .slide-counter {
+    font-size: 0.84rem;
+  }
+  .original-slide {
+    padding: 2vw;
+    gap: 3vw;
+  }
+  .original-slide p {
+    font-size: clamp(0.99rem, 2.1vw, 1.65rem);
+  }
+  .project-extra .model-stage,
+  .project-extra .demo-visual:has(.demo-readings) .model-stage {
+    height: 225px;
+  }
+  .project-extra .experiment {
+    grid-template-columns: minmax(0, 1.36fr) minmax(260px, 1fr);
+  }
+  .project-extra .demo-main {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  .project-extra .demo-visual {
+    position: sticky;
+  }
+}
+.studio-clips,
+.cue-list,
+.cue-question {
+  display: grid;
+  gap: 17px;
+}
+.studio-clips :is(input[type='file'], textarea) {
+  max-width: 100%;
+  min-width: 0;
+  width: 100%;
+}
+.studio-clips input[type='file']::file-selector-button {
+  border: 1px solid var(--edge);
+  border-radius: 9px;
+  background: #18374a;
+  color: var(--ink);
+  padding: 11px 14px;
+  font: inherit;
+  font-weight: 650;
+  margin-right: 12px;
+  cursor: pointer;
+}
+.clip-preview,
+.clip-placeholder {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  border-radius: 13px;
+  background: #050e19;
+  overflow: hidden;
+}
+.clip-placeholder {
+  min-height: 196px;
+  align-content: center;
+  gap: 11px;
+  color: var(--muted);
+}
+.clip-preview video {
+  max-height: 55svh;
+  width: 100%;
+  min-width: 0;
+}
+.clip-cue {
+  display: grid;
+  align-items: center;
+  gap: 18px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 15px;
+}
+.cue-question {
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.cue-jump {
+  background: var(--sea);
+  border-radius: 10px;
+  font: 500 0.94rem var(--mono);
+  padding: 12px 13px;
+  color: var(--bright);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 44px;
+}
+.clip-copy [role='status'],
+.studio-clips .footnote {
+  overflow-wrap: anywhere;
+}
+.studio-clips .lesson-prefs .actions {
+  display: grid;
+}
+.studio-clips .lesson-setup {
+  align-self: start;
+}
+@media (max-width: 560px) {
+  .clip-cue {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+  .clip-cue .actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .cue-jump {
+    justify-self: start;
+  }
+  .cue-question {
+    grid-column: span 2;
+  }
+}

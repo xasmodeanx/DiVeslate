@@ -1,0 +1,99 @@
+# Check a DiveSlate build
+
+Use the [engineering guide](engineering/index.md) to find the requirement, the named case and the latest observation. The headless checks use invented data. Record a real phone, classroom, field or qualified review separately.
+
+## Clean checkout
+
+A static build needs Python 3.12+ and Node 22+. The development checks below target Linux, Node 24 and pnpm 11.25.0. Use a filesystem and an unprivileged account that support isolated Chromium and the [workspace prerequisites](WORKSPACE.md#local-prerequisites). The clip fixture also needs GStreamer with `videotestsrc`, `vp8enc` and `webmmux`. Use a Python installation with the `venv` module and pip. On Debian or Ubuntu you may need the matching `python3-venv` package. Keep the virtual environment outside the checkout. From the repository root run the following.
+
+```sh
+python3 -m venv "$HOME/.venvs/diveslate"
+. "$HOME/.venvs/diveslate/bin/activate"
+python3 -m pip install -r requirements-dev.txt
+pnpm install --frozen-lockfile --ignore-scripts
+python3 -IB tools/build.py
+node --test tests/*.test.cjs
+python3 -IB -m unittest discover -s tests -p 'test_*.py'
+pnpm run lint
+pnpm run format:check
+ruff check tools tests .agents
+ruff format --check tools tests .agents
+```
+
+The site builder copies only reviewed inputs. If a source is missing or an extra file appears, inspect the reported path before changing the list. Check the provenance, license and intended audience of every new asset. Keep owner material outside the repository, including temporary and diagnostic files.
+
+## Chrome
+
+Set `CHROME_BIN` to your installed Google Chrome executable or use a matching Playwright Chromium installation. The public fixture serves a verified build under the project path by intercepting requests in the test context. It has no production credentials. The owner fixture opens a synthetic encrypted file offline. The fourth-site test adds and removes a fictitious lake in a temporary checkout. Leave the build unchanged until the tests finish.
+
+```sh
+export CHROME_BIN=/usr/bin/google-chrome
+pnpm run test:browser
+pnpm run test:owner
+pnpm run test:site
+```
+
+Allow extra time for the spring model under software rendering. A missing renderer, a skipped assertion or an unexamined error is a gap. Retain a failing synthetic example, fix the cause and rerun the affected checks. See the [journey plan](../tests/qa-browser/integrated/QA_PLAN.md).
+
+## Comparisons
+
+The independent [model comparison](MODEL.md#numerical-comparison) requires DecoTengu 0.14.1 in the active environment. Check the number of comparisons and the maximum deviation along with the process status.
+
+```sh
+python3 -IB tests/validate_model.py --full
+```
+
+The [site comparison](../tools/compat.py) is optional for a new developer. It reads the pinned [reference revisions](engineering/ARCHITECTURE.md#existing-planners) directly from local Git objects and runs the applicable tests against a disposable copy of the integrated build. Point the arguments at your own three public clones.
+
+Each assembled guide adds a digest of each startup script and stylesheet to its URL. The original tests look for their historical, literal addresses. The comparison removes only the added query parameters from its temporary HTML and sets up common imports for the old harnesses. [Planner checks](../tests/planners.test.cjs) validate every added parameter against the distributed file. Browser tests exercise the unchanged distribution.
+
+```sh
+python3 -IB tools/compat.py --juniper ../diveplanner --blue-hole ../diveplanner-blueholenm --trinidad ../diveplanner-trinidadco
+```
+
+## Inventory
+
+The public build has no package manager directory. A scan alone misses its vendored files. [The inventory tool](../tools/inventory.py) runs Syft, reconciles the build with the upstream packages and validates the combined CycloneDX 1.7 document locally. Every bundled dependency is a direct dependency. No package trees are delivered to browsers. The application version in the inventory is the SHA-256 digest of `dist/manifest.json`.
+
+Use Syft 1.58.0 on your path and a local copy of the [CycloneDX schemas](https://github.com/CycloneDX/specification/tree/master/schema). Set `SCHEMAS` to the directory containing `bom-1.7.schema.json`, `spdx.schema.json`, `jsf-0.82.schema.json` and `cryptography-defs.schema.json`. Prepare an empty temporary directory containing only the specified reference packages.
+
+```sh
+review=$(mktemp -d)
+(
+  cd "$review" || exit 1
+  printf '%s\n' '{"name":"diveslate-comparison","private":true}' > package.json
+  pnpm add --ignore-scripts --save-exact three@0.128.0 jsqr@1.4.0 qrcode-generator@1.4.4 \
+    lucide-static@0.577.0 planner-shapes@npm:lucide-static@1.8.0 \
+    @fontsource-variable/manrope@5.3.2 @fontsource-variable/space-grotesk@5.3.1 \
+    @fontsource/ibm-plex-mono@5.3.2
+)
+export SYFT_CHECK_FOR_APP_UPDATE=false
+python3 -IB tools/inventory.py --sources "$review/node_modules" --schemas "$SCHEMAS" > "$review/build.cdx.json"
+diff -u docs/public.cdx.json "$review/build.cdx.json"
+```
+
+Review every difference. Reject unexplained package, license, icon, byte or location changes. Keep only the validated inventory in the repository. The [notices](../NOTICE.md) link to the terms shipped with the site.
+
+## Publication check
+
+1. Test the exact candidate in a fresh checkout. Review paths, stage only product sources and scan all proposed files and outgoing history for sensitive material. Ensure the package manifest accounts for every public file. The owner workspace, raw data, indexes, exports and tests must stay out of the published site.
+2. Build from the verified source and compare the manifest with the reviewed inventory. Serve only the contents of `dist` at the case-sensitive project path `/DiVeslate/`. Keep `.nojekyll`. Preserve the previous source and site revisions.
+3. Fetch the served manifest. Hash each public file and compare it with both the local manifest and local bytes. Exercise the root, each site, a synthetic invitation, a tool and a lesson in a clean browser. Repeat a returning visit after replacing the build. Never enter private data in a public test.
+4. On a failed deployment, check which files and revision are actually served. Restore the previous verified build in a new deployment if needed. Keep history intact. A first publication has no earlier public version. Withhold a broken first build until a verified replacement is ready. Never test recovery by downgrading a live owner file.
+
+## Human review
+
+Start with [the nine participant tasks](engineering/VERIFICATION.md#validation-cases). Let each person try their task without coaching. Record device, browser, first interpretation, where they stopped and how they recovered. Use a synthetic deck, course, plan and profile for any observed demonstration. No personal details or source excerpts belong in a public test report.
+
+For an interrupted briefing, give the guide a prepared synthetic outing and let a second person listen without viewing the screen. Ask the guide a question in the middle of a long card, let them close it, rotate the phone and return. Repeat during the debrief. Record where they picked up and the listener’s account of the route, conditions and decisions. Try both a timed swim and a plan with only a total time. Ask what the group would do next before discussing the expected result.
+
+### Facilitator rehearsal
+
+The owner-path rehearsal is optional. It lets an observer practice a lesson interruption and a class lookup without seeing any personal data. Use the same Linux prerequisites as the [offline browser checks](#chrome). From the checkout root run `python3 -IB tests/rehearse.py` in a terminal. Leave this terminal open. The program prints the location of a temporary copy. Open that file in a local browser and choose the adjacent practice key. Never select a key or collection outside the temporary folder.
+
+- **Classroom** — Choose Studio workshop in Teach a lesson. Open the third page in the classroom tab. Let the participant choose an illustration and an experiment, then ask which slide comes next. Check that the projection has no source notes or records.
+- **Schedule** — Ask the participant to find two sessions on the same day and explain what each source establishes. Compare a participation entry to a teaching entry. A booking label supplies no attendance guarantee.
+- **Dive log** — Change dives and inspect a missing value beside a measured zero. These invented profiles rehearse the controls. Only the owner can check an actual export.
+- **Reference question** — In a disposable Codex session point the project skill at the printed practice collection. Pass `--home` with that exact directory before every command, including `status`. Ask how to choose the ribbon in the fictional Paper Harbor Lantern exercise. Inspect the citations. Repeat with the printed conflicting collection, checking whether the new edition changes what the instructor can conclude. Keep the two collections separate. Never substitute the default library.
+
+Close all rehearsal tabs and end the practice session. Press Enter in the waiting terminal. The temporary folder is removed. Check the original observations against the [validation cases](engineering/VERIFICATION.md#validation-cases). Keep rehearsal evidence separate from device, field, instructor and owner acceptance.

@@ -1,0 +1,507 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.7.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.7",
+  "version": 1,
+  "metadata": {
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "author": "anchore",
+          "name": "syft",
+          "version": "1.58.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "DiveSlate",
+      "version": "6c2b6900cebc5f02f0fe42734b614facd52d789886ef8c020662f4916a4a1e9b",
+      "bom-ref": "diveslate",
+      "licenses": [
+        {
+          "license": {
+            "id": "GPL-3.0-only"
+          }
+        }
+      ],
+      "properties": [
+        {
+          "name": "diveslate:manifest:sha256",
+          "value": "6c2b6900cebc5f02f0fe42734b614facd52d789886ef8c020662f4916a4a1e9b"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "library",
+      "name": "three",
+      "version": "0.128.0",
+      "bom-ref": "pkg:npm/three@0.128.0",
+      "purl": "pkg:npm/three@0.128.0",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "sites/blue-hole/vendor/three.min.js"
+          },
+          {
+            "location": "sites/juniper/vendor/three.min.js"
+          },
+          {
+            "location": "sites/trinidad/vendor/three.min.js"
+          },
+          {
+            "location": "vendor/three.min.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/OrbitControls.js"
+          },
+          {
+            "location": "sites/juniper/vendor/OrbitControls.js"
+          },
+          {
+            "location": "sites/trinidad/vendor/OrbitControls.js"
+          },
+          {
+            "location": "vendor/OrbitControls.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/three-LICENSE.txt"
+          },
+          {
+            "location": "sites/juniper/vendor/three-LICENSE.txt"
+          },
+          {
+            "location": "sites/trinidad/vendor/three-LICENSE.txt"
+          },
+          {
+            "location": "vendor/three-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:vendor/three.min.js",
+          "value": "9274bbcec8d96168626c732b5d31c775aa8cfb7eaa0599bec0c175908a2c1ce2"
+        },
+        {
+          "name": "diveslate:source:vendor/three.min.js",
+          "value": "build/three.min.js"
+        },
+        {
+          "name": "diveslate:sha256:vendor/OrbitControls.js",
+          "value": "02bb4ade710f3e607329e37a21f098bc3ac70eb6e33daf8a65e79f4db785e7b2"
+        },
+        {
+          "name": "diveslate:source:vendor/OrbitControls.js",
+          "value": "examples/js/controls/OrbitControls.js"
+        },
+        {
+          "name": "diveslate:sha256:vendor/three-LICENSE.txt",
+          "value": "2b20107105a6ffe0c7f5aceaf7adebb559fe25474325d1d6628321c4525f8a44"
+        },
+        {
+          "name": "diveslate:source:vendor/three-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "jsqr",
+      "version": "1.4.0",
+      "bom-ref": "pkg:npm/jsqr@1.4.0",
+      "purl": "pkg:npm/jsqr@1.4.0",
+      "licenses": [
+        {
+          "expression": "Apache-2.0"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "sites/blue-hole/vendor/jsQR.js"
+          },
+          {
+            "location": "sites/juniper/vendor/jsQR.js"
+          },
+          {
+            "location": "sites/trinidad/vendor/jsQR.js"
+          },
+          {
+            "location": "vendor/jsQR.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/jsQR-LICENSE.txt"
+          },
+          {
+            "location": "sites/juniper/vendor/jsQR-LICENSE.txt"
+          },
+          {
+            "location": "sites/trinidad/vendor/jsQR-LICENSE.txt"
+          },
+          {
+            "location": "vendor/jsQR-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:vendor/jsQR.js",
+          "value": "bc40c8a15196236b2314db0856f72ca0b49980cd5413b8c852a7349f5fee0859"
+        },
+        {
+          "name": "diveslate:source:vendor/jsQR.js",
+          "value": "dist/jsQR.js"
+        },
+        {
+          "name": "diveslate:sha256:vendor/jsQR-LICENSE.txt",
+          "value": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1"
+        },
+        {
+          "name": "diveslate:source:vendor/jsQR-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "qrcode-generator",
+      "version": "1.4.4",
+      "bom-ref": "pkg:npm/qrcode-generator@1.4.4",
+      "purl": "pkg:npm/qrcode-generator@1.4.4",
+      "licenses": [
+        {
+          "expression": "MIT"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "sites/blue-hole/vendor/qrcode.js"
+          },
+          {
+            "location": "sites/juniper/vendor/qrcode.js"
+          },
+          {
+            "location": "sites/trinidad/vendor/qrcode.js"
+          },
+          {
+            "location": "vendor/qrcode.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/qrcode-LICENSE.txt"
+          },
+          {
+            "location": "sites/juniper/vendor/qrcode-LICENSE.txt"
+          },
+          {
+            "location": "sites/trinidad/vendor/qrcode-LICENSE.txt"
+          },
+          {
+            "location": "vendor/qrcode-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:vendor/qrcode.js",
+          "value": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780"
+        },
+        {
+          "name": "diveslate:source:vendor/qrcode.js",
+          "value": "qrcode.js"
+        },
+        {
+          "name": "diveslate:sha256:vendor/qrcode-LICENSE.txt",
+          "value": "c6d4b89b52927c83bb0fb1c37c1718e2cee5c47f7d25ce59015cc98da6b9e9fc"
+        },
+        {
+          "name": "diveslate:source:vendor/qrcode-LICENSE.txt",
+          "value": "Author notice and MIT license"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lucide-static",
+      "version": "0.577.0",
+      "bom-ref": "pkg:npm/lucide-static@0.577.0",
+      "purl": "pkg:npm/lucide-static@0.577.0",
+      "licenses": [
+        {
+          "expression": "ISC AND MIT"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "ui/glyphs.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/lucide-static-LICENSE.txt"
+          },
+          {
+            "location": "sites/juniper/vendor/lucide-static-LICENSE.txt"
+          },
+          {
+            "location": "sites/trinidad/vendor/lucide-static-LICENSE.txt"
+          },
+          {
+            "location": "vendor/lucide-static-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:ui/glyphs.js",
+          "value": "4beb1d9a53caaa336b2964ad2ead348045f4245fda49b9e1746987c0d4c377ea"
+        },
+        {
+          "name": "diveslate:source:ui/glyphs.js",
+          "value": "196 selected icons"
+        },
+        {
+          "name": "diveslate:sha256:vendor/lucide-static-LICENSE.txt",
+          "value": "668dcc52803480e0a026b31140a4cae668772663cd764e5991d252eef03f98db"
+        },
+        {
+          "name": "diveslate:source:vendor/lucide-static-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "lucide-static",
+      "version": "1.8.0",
+      "bom-ref": "pkg:npm/lucide-static@1.8.0",
+      "purl": "pkg:npm/lucide-static@1.8.0",
+      "licenses": [
+        {
+          "expression": "ISC AND MIT"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "sites/blue-hole/vendor/icons.js"
+          },
+          {
+            "location": "sites/juniper/vendor/icons.js"
+          },
+          {
+            "location": "sites/trinidad/vendor/icons.js"
+          },
+          {
+            "location": "vendor/icons.js"
+          },
+          {
+            "location": "sites/blue-hole/vendor/lucide-LICENSE.txt"
+          },
+          {
+            "location": "sites/juniper/vendor/lucide-LICENSE.txt"
+          },
+          {
+            "location": "sites/trinidad/vendor/lucide-LICENSE.txt"
+          },
+          {
+            "location": "vendor/lucide-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:vendor/icons.js",
+          "value": "b6631e8b6c488504fcea436e98897b29146cd7006406d0d1e7711b2b65df2573"
+        },
+        {
+          "name": "diveslate:source:vendor/icons.js",
+          "value": "81 selected icons"
+        },
+        {
+          "name": "diveslate:sha256:vendor/lucide-LICENSE.txt",
+          "value": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
+        },
+        {
+          "name": "diveslate:source:vendor/lucide-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@fontsource-variable/manrope",
+      "version": "5.3.2",
+      "bom-ref": "pkg:npm/%40fontsource-variable/manrope@5.3.2",
+      "purl": "pkg:npm/%40fontsource-variable/manrope@5.3.2",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fonts/manrope.woff2"
+          },
+          {
+            "location": "fonts/manrope-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:fonts/manrope.woff2",
+          "value": "8c2def024c1bf31aacf3624ae3c4d701269b4ec3dc765c04830839f0d36b2d9e"
+        },
+        {
+          "name": "diveslate:source:fonts/manrope.woff2",
+          "value": "files/manrope-latin-wght-normal.woff2"
+        },
+        {
+          "name": "diveslate:sha256:fonts/manrope-LICENSE.txt",
+          "value": "638bcd49dc65d44e9b7c427147ace7929dce7f1b51ea36c841c00c1fd500df21"
+        },
+        {
+          "name": "diveslate:source:fonts/manrope-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@fontsource-variable/space-grotesk",
+      "version": "5.3.1",
+      "bom-ref": "pkg:npm/%40fontsource-variable/space-grotesk@5.3.1",
+      "purl": "pkg:npm/%40fontsource-variable/space-grotesk@5.3.1",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fonts/space-grotesk.woff2"
+          },
+          {
+            "location": "fonts/space-grotesk-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:fonts/space-grotesk.woff2",
+          "value": "0640890476fc1198ab4de571fb658de443c4d85b66466ec09534a8737ab1ce9d"
+        },
+        {
+          "name": "diveslate:source:fonts/space-grotesk.woff2",
+          "value": "files/space-grotesk-latin-wght-normal.woff2"
+        },
+        {
+          "name": "diveslate:sha256:fonts/space-grotesk-LICENSE.txt",
+          "value": "18a4de52385f6b988782639d5d0cc1326e5a8c2de9a7f01d7b20d9aedcc60943"
+        },
+        {
+          "name": "diveslate:source:fonts/space-grotesk-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "name": "@fontsource/ibm-plex-mono",
+      "version": "5.3.2",
+      "bom-ref": "pkg:npm/%40fontsource/ibm-plex-mono@5.3.2",
+      "purl": "pkg:npm/%40fontsource/ibm-plex-mono@5.3.2",
+      "licenses": [
+        {
+          "expression": "OFL-1.1"
+        }
+      ],
+      "evidence": {
+        "occurrences": [
+          {
+            "location": "fonts/ibm-plex-mono.woff2"
+          },
+          {
+            "location": "fonts/ibm-plex-mono-LICENSE.txt"
+          }
+        ]
+      },
+      "properties": [
+        {
+          "name": "diveslate:sha256:fonts/ibm-plex-mono.woff2",
+          "value": "6e618344335cc436ffd25deba4f4cb5a60ca6c3a4832e67f236ca43922f74eea"
+        },
+        {
+          "name": "diveslate:source:fonts/ibm-plex-mono.woff2",
+          "value": "files/ibm-plex-mono-latin-500-normal.woff2"
+        },
+        {
+          "name": "diveslate:sha256:fonts/ibm-plex-mono-LICENSE.txt",
+          "value": "23b0a9d0c6d3f140a0b77e483c5cfa6bba574325ef5cb189ed9f2fec4884533f"
+        },
+        {
+          "name": "diveslate:source:fonts/ibm-plex-mono-LICENSE.txt",
+          "value": "LICENSE"
+        }
+      ]
+    }
+  ],
+  "dependencies": [
+    {
+      "ref": "diveslate",
+      "dependsOn": [
+        "pkg:npm/three@0.128.0",
+        "pkg:npm/jsqr@1.4.0",
+        "pkg:npm/qrcode-generator@1.4.4",
+        "pkg:npm/lucide-static@0.577.0",
+        "pkg:npm/lucide-static@1.8.0",
+        "pkg:npm/%40fontsource-variable/manrope@5.3.2",
+        "pkg:npm/%40fontsource-variable/space-grotesk@5.3.1",
+        "pkg:npm/%40fontsource/ibm-plex-mono@5.3.2"
+      ]
+    },
+    {
+      "ref": "pkg:npm/three@0.128.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/jsqr@1.4.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/qrcode-generator@1.4.4",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/lucide-static@0.577.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/lucide-static@1.8.0",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40fontsource-variable/manrope@5.3.2",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40fontsource-variable/space-grotesk@5.3.1",
+      "dependsOn": []
+    },
+    {
+      "ref": "pkg:npm/%40fontsource/ibm-plex-mono@5.3.2",
+      "dependsOn": []
+    }
+  ]
+}

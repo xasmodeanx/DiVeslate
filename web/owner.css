@@ -1,0 +1,74 @@
+.offline-guide,
+.owner-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+.offline-guide .panel {
+  align-content: start;
+}
+.offline-guide .symbol {
+  justify-self: start;
+  min-width: 50px;
+  height: 50px;
+}
+.personal-tile:hover {
+  border-color: var(--aqua);
+}
+.personal-tile p {
+  margin-top: 9px;
+  font-size: 0.92rem;
+}
+body.locked :is(#rail, #dock, #top, #foot) {
+  display: none !important;
+}
+body.locked #workspace {
+  margin: 0;
+  padding: 0;
+}
+body.locked #content {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 16px;
+}
+.lock-box {
+  width: min(464px, 100%);
+  padding: clamp(22px, 5vw, 40px);
+  background: #0b1e2b;
+  border: 1px solid var(--edge);
+  border-radius: 22px;
+  box-shadow: 0 24px 120px #020910b8;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
+}
+.lock-box .eyebrow {
+  margin-top: 16px;
+}
+.lock-box h1 {
+  font-size: clamp(1.9rem, 4vw, 2.42rem);
+}
+.lock-box form,
+.lock-box button {
+  width: 100%;
+}
+.lock-box input.key-input {
+  display: none;
+}
+.lock-box small {
+  color: var(--muted);
+}
+.lock-status:empty {
+  display: none;
+}
+.lock-status {
+  font-size: 0.89rem;
+  color: var(--amber);
+}
+@media (max-width: 740px) {
+  .offline-guide,
+  .owner-grid {
+    grid-template-columns: 1fr;
+  }
+}

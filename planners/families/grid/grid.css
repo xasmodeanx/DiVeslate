@@ -1,0 +1,94 @@
+/* Share the organizer's dark palette and keep the model beside its landmarks. */
+body.interactive main {
+  display: block;
+  overflow: auto;
+}
+body.interactive main aside {
+  display: block;
+  max-width: 47rem;
+  width: 100%;
+  margin-inline: auto;
+  overflow: visible;
+}
+body[data-mode='explore'] main aside {
+  max-width: 60rem;
+}
+#model {
+  margin: 1rem auto;
+  width: 100%;
+  min-width: 0;
+}
+#model .model-stage {
+  height: clamp(15rem, 52vh, 35rem);
+}
+#model .part-pin.selected span {
+  color: #f9c776;
+  border-color: #f9c776;
+}
+#model .scene-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+}
+#model .scene-tools button {
+  min-width: 42px;
+  min-height: 42px;
+}
+#model .scene-tools .glyph {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+#explore > #stops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+#explore > #stops [aria-pressed='true'] {
+  color: #003938;
+  background: #88e4dc;
+}
+#tour-nav button {
+  flex: 1;
+}
+#pro-actions .pro-tabs {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#welcome .panorama {
+  aspect-ratio: 2.4;
+  object-fit: cover;
+}
+#dossier #itinerary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+#itinerary .work-card h1 {
+  font-size: clamp(1.75rem, 3vw, 2.4rem);
+}
+#itinerary p {
+  white-space: pre-line;
+}
+#itinerary a {
+  color: var(--bright);
+}
+#model-heading {
+  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+}
+#stop-copy {
+  margin-bottom: 0.7rem;
+}
+@media (max-width: 680px) {
+  #model .model-stage {
+    height: clamp(14rem, 43svh, 25rem);
+  }
+}
+#model .scene-tools button {
+  padding: 0.3rem;
+}
+#tour-progress {
+  display: block;
+  color: var(--foam);
+}

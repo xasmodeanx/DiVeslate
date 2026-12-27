@@ -1,0 +1,24 @@
+{
+  "colorado": {
+    "pass": {
+      "before": "If your vehicle has a ",
+      "title": "Keep Colorado Wild Pass",
+      "href": "https://cpw.state.co.us/keep-colorado-wild-pass",
+      "after": " linked to its plate, show your registration with the CPW logo or your digital pass. If you need a day pass, check the park’s current prices and purchase options."
+    },
+    "links": [
+      {
+        "title": "Colorado diver flag rules",
+        "href": "https://www.law.cornell.edu/regulations/colorado/2-CCR-405-2-216"
+      }
+    ]
+  },
+  "corps": {
+    "links": [
+      {
+        "title": "Corps diving restrictions",
+        "href": "https://www.law.cornell.edu/cfr/text/36/327.5"
+      }
+    ]
+  }
+}

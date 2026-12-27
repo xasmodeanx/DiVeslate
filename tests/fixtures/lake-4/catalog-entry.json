@@ -1,0 +1,30 @@
+{
+  "id": "lake-4",
+  "family": "grid",
+  "name": "Practice Quarry",
+  "meetingHint": "Describe your meeting spot",
+  "location": "Fictional inlet",
+  "kind": "Quarry",
+  "intro": "Look for the split ridge and a bowl between two ledges.",
+  "landmark": "Split ridge",
+  "timeZone": "America/Denver",
+  "stationBar": 0.73,
+  "altitudeFt": 8888,
+  "cover": "lake-4.webp",
+  "access": [],
+  "linkFormat": "tagged",
+  "invitation": {
+    "id": "practice-4",
+    "goals": ["To discuss", "Split ridge", "Bowl rim"],
+    "illustrated": ["Split ridge", "Bowl rim"]
+  },
+  "timing": {
+    "destination": "practice-4",
+    "terrainEdition": 2,
+    "levels": ["Rim", "Ridge", "Stop"],
+    "names": ["Descend by the rim", "Swim out", "Watch the ridge", "Return to the rim", "Rise from the rim", "Stop", "Final ascent", "Surface"],
+    "hint": "Enter a duration for each part of this example.",
+    "sample": [20,40,30,40,20,30,20,6000000,10000000,4500000],
+    "depthError": "Check the rim, ridge and stop depths."
+  }
+}

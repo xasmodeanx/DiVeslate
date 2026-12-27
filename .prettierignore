@@ -1,0 +1,15 @@
+**/*.md
+**/*.txt
+**/*.json
+!package.json
+**/*.yaml
+**/*.html
+**/*.svg
+web/vendor/
+web/ui/glyphs.js
+planners/sites/
+planners/templates/
+planners/shared/style.css
+planners/shared/src/*.css
+planners/shared/src/buddy.js
+planners/shared/src/budget.js

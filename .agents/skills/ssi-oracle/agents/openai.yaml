@@ -1,0 +1,4 @@
+interface:
+  display_name: "SSI Oracle"
+  short_description: "Check teaching questions against authorized SSI sources"
+  default_prompt: "Use $ssi-oracle to check this teaching question and cite every supporting passage."

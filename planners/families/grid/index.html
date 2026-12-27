@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en" data-theme="night" data-site="{{id}}" data-mode="public">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'; form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex,nofollow">
+<title>{{name}} · DiveSlate</title>
+<link rel="icon" href="assets/flag.svg">
+<link rel="stylesheet" href="../../dive.css">
+<link rel="stylesheet" href="../../classroom.css">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="../../plot.css">
+<link rel="stylesheet" href="diveslate.css">
+<script src="src/config.js"></script>
+<link rel="stylesheet" href="grid.css">
+</head>
+<body>
+<dialog open id="welcome" aria-labelledby="welcome-title">
+  <a class="back-slate" href="../../#sites"><span aria-hidden="true">‹</span> DiveSlate</a>
+  <img class="panorama" width="880" height="344" src="../../assets/{{cover}}" alt="">
+  <div class="pad">
+    <small>{{location}} · <span id="edition-label">Site guide</span></small>
+    <div class="welcome-heading">
+      <h1 id="welcome-title" tabindex="-1">{{name}}</h1>
+      <button id="site-qr" type="button" aria-label="Enlarge dive site QR code" aria-haspopup="dialog" hidden></button>
+    </div>
+    <div id="hello"><p>{{intro}}</p></div>
+    <div id="arrival" class="paper" hidden></div>
+    <div id="pending">Waiting for the guide to load. No invitation has opened yet.</div>
+    <div class="notice" id="link-error" hidden role="alert"></div>
+    <form method="dialog" id="destinations">
+      <button class="primary wide" id="walk" type="button" hidden>Take a guided tour</button>
+      <button class="primary wide" id="enter" type="button" hidden>Explore in 3D</button>
+      <div class="site-plans">
+        <button class="outline wide" id="visit" type="button" hidden>Example plan</button>
+        <button class="outline wide" id="start-plan" type="button" hidden>Create a plan</button>
+      </div>
+    </form>
+  </div>
+</dialog>
+<header id="site-header">
+  <div class="masthead">
+  <button class="brand" id="home" aria-label="{{name}} home"><img src="assets/flag.svg" alt=""><span>{{name}}<small>{{location}}</small></span></button>
+  <button id="header-qr" type="button" aria-label="Enlarge dive site QR code" aria-haspopup="dialog" hidden></button>
+  </div>
+  <nav aria-label="Workspace">
+    <button id="adventure-tab" aria-pressed="false">Tour</button>
+    <button data-tab="explore" id="open-world" aria-pressed="true">Explore</button>
+    <button data-tab="dossier" aria-pressed="false">Plan</button>
+  </nav>
+  <button id="received" hidden></button>
+  <div class="row tools">
+    <details id="settings">
+      <summary aria-label="Settings"><span aria-hidden="true">⚙</span> Settings</summary>
+      <div class="menu">
+        <a class="ds-home" href="../../#sites">‹ All dive sites</a>
+        <a class="ds-home" href="../../#tools">Dive toolbox</a>
+        <button id="pro" class="primary wide" type="button" aria-pressed="false">Enable Pro Mode</button>
+        <button id="display-units" value="US" role="switch" aria-checked="false" aria-label="Metric units" class="setting">
+          <span>Imperial</span><i aria-hidden="true"></i><span>Metric</span>
+        </button>
+        <button id="theme" role="switch" aria-checked="false" aria-label="Red night filter" class="setting">
+          <span>Dive dark</span><i aria-hidden="true"></i><span>Red</span>
+        </button>
+      </div>
+    </details>
+  </div>
+</header>
+<div id="status" role="alert" hidden><span></span><button class="icon" aria-label="Dismiss message" data-i="X"></button></div>
+<main>
+  <aside aria-label="Dive guide">
+    <div id="pro-actions" hidden>
+      <div class="pro-tabs" role="group" aria-label="Pro workspace">
+        <button data-tab="plan">Create Plan</button>
+        <button id="share">Review</button>
+      </div>
+    </div>
+    <!-- DiveSlate plan editor -->
+    <section id="explore" hidden>
+      <small id="tour-progress"></small>
+      <h1 id="model-heading" tabindex="-1">Explore {{name}}</h1>
+      <p id="stop-copy"></p>
+      <div id="tour-nav" class="row">
+        <button id="previous-stop" class="outline">Back</button>
+        <button id="next-stop" class="primary">Next</button>
+      </div>
+      <div id="model"></div>
+      <div id="stops" role="group" aria-label="Landmarks"></div>
+      <div class="work-card"><h2>Reading the model</h2><p id="model-note"></p><p id="grid-source" class="fine"></p></div>
+    </section>
+  </aside>
+</main>
+<dialog id="cards" aria-labelledby="cue-heading">
+
+  <div class="row spaced"><button class="text" id="size-cards" aria-pressed="false">Larger text</button><button class="outline" id="end-cards">Close cards</button></div>
+  <p class="fine" id="cue-source"></p>
+  <article tabindex="0" aria-labelledby="cue-heading">
+    <small id="cue-step"></small><h2 tabindex="-1" id="cue-heading"></h2>
+    <div id="cue-lines"></div>
+  </article>
+  <div class="row">
+    <button id="cue-back" class="outline">Back</button>
+    <button id="cue-more" class="primary" hidden>Read more ↓</button>
+    <button id="cue-next" class="primary">Next</button>
+  </div>
+</dialog>
+<dialog id="modal" aria-labelledby="title"><div class="pad">
+  <div class="row spaced"><small>{{name}}</small><button class="icon" id="close" aria-label="Close" data-i="X"></button></div>
+  <h2 id="title"></h2>
+  <div id="content"></div>
+  <div id="edition-view" hidden>
+    <div class="paper" id="edition-text"></div>
+    <div id="qr-preview"></div>
+    <p id="copyAdvice"></p>
+    <div id="copy-state" role="status" hidden></div>
+    <button class="primary wide" id="copyLink"><span data-i="Copy"></span>Copy link</button>
+    <label hidden id="manual">Copy this link<input id="url" readonly></label>
+    <button class="text" id="editInvite">Edit plan</button>
+  </div>
+  <div id="modal-status" role="status"></div>
+</div></dialog>
+<script src="vendor/qrcode.js"></script>
+<script defer src="vendor/jsQR.js"></script>
+<script src="src/buddy.js"></script>
+<script src="vendor/icons.js"></script>
+<script src="../../core/display.js"></script>
+<script src="src/settings.js"></script>
+<script src="src/guest-plan.js"></script>
+<script src="src/proposal-fields.js"></script>
+<script src="src/outing-steps.js"></script>
+<script src="src/outing-share.js"></script>
+<script src="src/visits.js"></script>
+<script src="src/outing.js"></script>
+<script src="../../ui/glyphs.js"></script>
+<script src="../../ui/components.js"></script>
+<script src="../../ui/scene.js"></script>
+<script src="../../core/plot.js"></script>
+<script src="src/session.js"></script>
+<script src="src/gas.js"></script>
+<script src="src/profile.js"></script>
+<script src="src/budget.js"></script>
+<script src="src/itinerary.js"></script>
+<script src="src/legs.js"></script>
+<script src="src/nitrogen.js"></script>
+<script src="src/limits.js"></script>
+<script src="src/team.js"></script>
+<script src="src/estimates.js"></script>
+<script src="src/scenario.js"></script>
+<script src="src/review.js"></script>
+<script src="src/site-plots.js"></script>
+<script src="src/replay-controller.js"></script>
+<script src="src/planner.js"></script>
+<script src="src/clearance.js"></script>
+<script src="src/grid.js"></script>
+<script src="src/field.js"></script>
+</body>
+</html>
