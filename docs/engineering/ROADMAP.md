@@ -9,7 +9,7 @@
 
 | Goal | Phase | Exit check | Evidence | Next action |
 | --- | --- | --- | --- | --- |
-| Plan, teach and revisit dives in one product | P1 · Review the six integrated workstreams | A guest opens the right plan for each site. An instructor checks a class, presents and resumes a lesson, verifies an answer with citations and reviews a dive privately. A diver can inspect calculations and their limits. | [Evidence by requirement](VERIFICATION.md#assurance-by-obligation). The public candidate and separate offline workspace share a codebase. See [the remaining risks](VERIFICATION.md#findings-and-gaps), especially DS-F1, DS-F2 and DS-F3. | Compare the hosted site with the tested build, then observe the nine participant tasks. Keep permission and qualified review gaps visible. |
+| Plan, teach and revisit dives in one product | P1 · Review the six integrated workstreams | A guest opens the right plan for each site. An instructor checks a class, presents and resumes a lesson, verifies an answer with citations and reviews a dive privately. A diver can inspect calculations and their limits. | [Evidence by requirement](VERIFICATION.md#assurance-by-obligation). The [first hosted build](VERIFICATION.md#hosted-review) and offline workspace share a codebase. See [the remaining risks](VERIFICATION.md#findings-and-gaps), especially DS-F1, DS-F2 and DS-F3. | Observe the nine participant tasks on the hosted and local copies. Keep permission and qualified review gaps visible. |
 
 ### Scope decisions
 
