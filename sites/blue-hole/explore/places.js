@@ -70,9 +70,14 @@ globalThis.SpringPlaces = (() => {
     const sideX=tall?0:Math.max(0,(width-height*.92)/2-margin);
     const order=['red','white','entry','east','ledge','lip','grate','shelf','wall','floor','line','slab','lid'].map(key=>names.indexOf(key));
     const intersects=(a,b)=>a.x<b.x+b.w+3 && a.x+a.w+3>b.x && a.y<b.y+b.h+4 && a.y+a.h+4>b.y;
-    const free=a=>!occupied.some(b=>intersects(a,b));
+    // Fit the selected landmark first, depth marks next and optional pins
+    // last. A leader's end dot matters as much as its caption.
+    const marks=state.depthMarks||[],dots=[];
+    let secondary=false;
+    const free=a=>!occupied.some(b=>intersects(a,b)) && !(secondary && marks.some(b=>intersects(a,b)));
     if(active>=0 && active<pins.length) order.unshift(...order.splice(order.indexOf(active),1));
     for (const i of order) {
+      secondary=i!==active;
       const key=names[i], pin=pins[i], [x,y,z]=coords[key];
       const p=project(new world.T.Vector3(x,y,z));
       const frame=key==='red'||key==='white';
@@ -130,7 +135,9 @@ globalThis.SpringPlaces = (() => {
           ty=p.y-h-28;
         }
         const box={x:tx,y:ty,w,h};
-        if(!free(box) || (wall && !free({x:p.x-5,y:p.y-5,w:10,h:10}))) {pin.hidden=true;continue;}
+        const dot={x:p.x-6,y:p.y-6,w:12,h:12};
+        if(!free(box) || (wall && !free({x:p.x-5,y:p.y-5,w:10,h:10})) ||
+            (secondary && marks.some(mark=>intersects(dot,mark)))) {pin.hidden=true;continue;}
         const sx=tall && section?w/2:Math.min(w,Math.max(0,p.x-tx));
         const sy=tall && section?ty<p.y?h:0:Math.min(h,Math.max(0,p.y-ty));
         const dx=p.x-tx-sx, dy=p.y-ty-sy;
@@ -143,6 +150,7 @@ globalThis.SpringPlaces = (() => {
         pin.style.setProperty('--length',Math.max(0,Math.hypot(dx,dy)-(key==='line'?8:0))+'px');
         pin.style.setProperty('--angle',Math.atan2(dy,dx)+'rad');
         occupied.push(box);
+        if(marks.length)dots.push(dot);
         continue;
       }
       let label, stem;
@@ -168,6 +176,7 @@ globalThis.SpringPlaces = (() => {
       pin.style.left=left+'px';pin.style.top=y0+'px';
       pin.style.setProperty('--anchor',(p.x-left)+'px');
     }
+    if(marks.length)return occupied.slice(state.reserved?.length||0).concat(dots);
   }
   return {spots,names,visit,arrange};
 })();

@@ -18,6 +18,7 @@
     'core/planning.js',
     'core/toolbox.js',
     'ui/fields.js',
+    'core/camera.js',
     'ui/scene.js',
     'ui/experiments.js',
     'ui/teaching-kit.js',

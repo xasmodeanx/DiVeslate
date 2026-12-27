@@ -12,7 +12,20 @@ setTimeout(() => {
 // DS-REQ-011/012/013. A reader can inspect the outing before downloading scene data.
 // Start on the first map or story request. One in-flight attempt serves repeated input.
 // A change of intent retires a delayed tour without discarding the shared map.
-function deferTerrain(start) {
+function deferTerrain(start, chooseMap) {
+  // DS-REQ-011/013. A fresh invitation first resets to Plan. Only an explicit
+  // Explore submission changes that choice before the native dialog closes.
+  if (chooseMap) {
+    document.getElementById('destinations').addEventListener('submit', (event) => {
+      if (
+        event.submitter === gate &&
+        !event.defaultPrevented &&
+        !gate.disabled &&
+        document.getElementById('welcome').open
+      )
+        chooseMap();
+    });
+  }
   let flight = null;
   let intent = 0;
   let settled = false;
@@ -42,7 +55,11 @@ function deferTerrain(start) {
   document.addEventListener(
     'click',
     (event) => {
-      if (event.target.closest('#open-world,#walk,#adventure-tab,#enter,#next,#dive')) open();
+      if (
+        event.target.closest('#open-world,#walk,#adventure-tab,#next,#dive') ||
+        (!chooseMap && event.target.closest('#enter'))
+      )
+        open();
       if (event.target.closest('#site-header button,#settings,#visit,#home,#book,#pins,#stops,#actions'))
         cancel();
     },

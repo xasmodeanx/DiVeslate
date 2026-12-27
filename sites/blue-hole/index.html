@@ -10,12 +10,13 @@
 <title>Blue Hole · Santa Rosa, New Mexico</title>
 <link rel="icon" href="assets/flag.svg">
 <link rel="stylesheet" href="../../dive.css?ds=19326a820d61d4f1">
-<link rel="stylesheet" href="style.css?edition=15-plan&amp;ds=298cc65bbb0f06ae">
-<link rel="stylesheet" href="explore/spring.css?edition=20-plan&amp;ds=084ea4c5c604f57e">
+<link rel="stylesheet" href="style.css?edition=15-plan&amp;ds=ac1ed4e94c68e52f">
+<link rel="stylesheet" href="explore/spring.css?edition=20-plan&amp;ds=1cbbb67afd826bab">
 <link rel="stylesheet" href="explore/grounds.css?edition=19-plan&amp;ds=f00237c9185c1609">
 <link rel="stylesheet" href="../../plot.css?ds=a996dc37854492e2">
 <link rel="stylesheet" href="diveslate.css?ds=9aedf971115d1b49">
-<script src="src/config.js?ds=56d2c776dc39d902"></script>
+<link rel="stylesheet" href="../../map-controls.css?ds=02c4725644400d5d">
+<script src="src/config.js?ds=a2a82d22d8df6656"></script>
 </head>
 <body>
 <dialog open id="welcome" aria-labelledby="welcome-title">
@@ -279,7 +280,7 @@
             <label class="season">Water<select id="water"><option>Clear water</option><option>Hazy water</option></select></label>
             <label class="season">Light<select id="sun"><option>Midday</option><option>Morning</option><option>Sunset</option></select></label>
             <label class="check"><input type="checkbox" id="fill" checked>Estimated fill</label>
-            <p class="fine" id="legend">Stripes mark estimated shapes. Gold lines mark where the cut crosses mapped rock. In Measure, pick gold patches of underwater rock. Turn off Estimated fill to see all the mapped patches and gaps. Changing this setting clears measurements. The model cannot verify wall clearance.</p>
+            <p class="fine" id="legend">Stripes mark estimated shapes. Gold lines mark where the cut crosses mapped rock. Depth marks start at the surface. The floor can be deeper than the last mark. In Measure, pick unstriped gold patches of underwater rock. Turn off Estimated fill to see all the mapped patches and gaps. Changing this setting clears measurements. The model cannot verify wall clearance.</p>
             <p id="wall-status" class="fine" role="status" hidden></p>
             <p id="join-status" class="fine" role="status" hidden>The detailed walls and floor couldn’t load. With Estimated fill off, you can still see the mapped rock.</p>
             <p id="grounds-status" class="fine" role="status" hidden>The wider grounds couldn’t load. Buildings and paths are simplified.</p>
@@ -417,12 +418,14 @@
   </div>
   <div id="modal-status" role="status"></div>
 </div></dialog>
-<script src="src/gate.js?edition=15-plan&amp;ds=859341f6929ba6a2"></script>
+<script src="src/gate.js?edition=15-plan&amp;ds=64d4a9e41b14b65d"></script>
 <script src="vendor/qrcode.js?edition=15-plan&amp;ds=18ae399f81182bc9"></script>
 <script src="vendor/jsQR.js?edition=15-plan&amp;ds=bc40c8a15196236b"></script>
 <script src="vendor/icons.js?edition=15-plan&amp;ds=b6631e8b6c488504"></script>
 <script src="src/buddy.js?edition=15-plan&amp;ds=63d8901765bab9e4"></script>
 <script src="../../core/display.js?ds=67c06c875a682243"></script>
+<script defer src="../../core/camera.js?ds=ad8d3d2c30d68824"></script>
+<script defer src="../../ui/map-controls.js?ds=2fc925cdac6198ee"></script>
 <script src="src/settings.js?ds=28aa7f40fcb55c0e"></script>
 <script src="src/guest-plan.js?ds=7d55d9728bc4282d"></script>
 <script src="src/proposal-fields.js?ds=6900b01b8bf2bb08"></script>
@@ -454,7 +457,7 @@
 <script src="src/instrument.js?edition=15-plan&amp;ds=42fc05635cf90d82"></script>
 <script src="explore/spring.js?edition=15-plan&amp;ds=5636b5145622c8b9"></script>
 <script src="explore/preferences.js?edition=15-plan&amp;ds=84e23aab65bf5ffa"></script>
-<script src="explore/guide.js?edition=15-plan&amp;ds=fcc14aa0767fd188"></script>
+<script src="explore/guide.js?edition=15-plan&amp;ds=83d0b20fab8955d4"></script>
 <script src="explore/atlas.js?edition=15-plan&amp;ds=34ed2f2fab4957af"></script>
 <script src="explore/replay.js?edition=15-plan&amp;ds=0ac23f3f92cbd6b9"></script>
 <script src="src/briefing.js?ds=6779c66c56b7c256"></script>
@@ -466,14 +469,14 @@
 <script async src="explore/wall.js?edition=15-plan&amp;ds=cc106f4be70b9340"></script>
 <script async src="explore/surface.js?edition=19-plan&amp;ds=82247dd2d2de8518"></script>
 <script async src="explore/rim.js?edition=19-plan&amp;ds=00f473a05ad0cc07"></script>
-<script async src="explore/grounds.js?edition=19-plan&amp;ds=6991b6d3fd6a6cc9"></script>
+<script async src="explore/grounds.js?edition=19-plan&amp;ds=46b8d30d9e4943d8"></script>
 <script defer src="explore/scene.js?edition=20-plan&amp;ds=6ef6e7239f2e171b"></script>
-<script src="explore/places.js?edition=18-plan&amp;ds=e53965fea0efba5f"></script>
-<script src="explore/experience.js?edition=19-plan&amp;ds=34dec57a7ed24bed"></script>
-<script src="explore/ruler.js?edition=20-plan&amp;ds=cea3a1ca8ef9e428"></script>
+<script src="explore/places.js?edition=18-plan&amp;ds=e7f159221ecefce2"></script>
+<script src="explore/experience.js?edition=19-plan&amp;ds=205eaafca360c284"></script>
+<script src="explore/ruler.js?edition=20-plan&amp;ds=5cc52401ad5413b9"></script>
 <script defer src="explore/ground.js?edition=15-plan&amp;ds=8c303a627115409a"></script>
 <script defer src="explore/landscape.js?edition=19-plan&amp;ds=1509df9160a80a3f"></script>
-<script defer src="explore/controller.js?edition=20-plan&amp;ds=0b870cd0bca52716"></script>
+<script defer src="explore/controller.js?edition=20-plan&amp;ds=42a38a36e5929dd0" data-map-renderer></script>
 <script src="explore/app.js?edition=15-plan&amp;ds=0f9f80dd09c6af13"></script>
 </body>
 </html>

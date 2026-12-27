@@ -1,4 +1,4 @@
-// JB-B6-4. Explore camera observations and two-point model distances.
+// DS-REQ-012/022. Shared Explore ruler for the two lake maps.
 // Scale, terrain and compass are injected by the active scene. No GPS.
 globalThis.DiveWorld = (() => {
   // JB-116. Points in local feet. Clockwise correction in degrees added
@@ -15,15 +15,100 @@ globalThis.DiveWorld = (() => {
       throw RangeError('Invalid measurement');
     const wrap = (n) => ((Math.round(n) % 360) + 360) % 360;
     const out =
-      Math.hypot(dx, dz) < 0.01 ? null : wrap(((Math.atan2(dx, -dz) - north) * 180) / Math.PI + correction);
+      Math.hypot(dx, dz) < 0.01
+        ? null
+        : wrap(((Math.atan2(dx, -dz) - north) * 180) / Math.PI + correction);
     return { feet, cycles: Math.round(feet / stride), out, back: out === null ? null : wrap(out + 180) };
   }
 
-  function mount({ camera, grid, canvas, north, $, flags, surface, projection, showBed, obscured }) {
+  // Check the actual depth before formatting either display. This boundary
+  // is specific to copying a point from Measure into a lake proposal.
+  function transferIssue(feet) {
+    if (!Number.isFinite(feet)) return 'Choose a point with a model depth.';
+    if (feet > 60) return 'Before rounding, this model depth exceeds the plan limit of 60 ft (18.288 m).';
+    if (feet <= 0)
+      return 'This point is at or above the waterline. Choose a submerged point at least 1 ft (0.3048 m) deep.';
+    if (feet < 1)
+      return 'Map transfers start at 1 ft (0.3048 m). This point is shallower before rounding.';
+    return '';
+  }
+  function draftPoint(data, feet, level) {
+    const issue = transferIssue(feet);
+    if (issue) return { pick: null, issue };
+    const leg = data.saved.find((item) => item.b === data.p);
+    return {
+      pick: {
+        feet,
+        level,
+        reading: data.point(data.p),
+        source: leg ? 'Leg ' + leg.number + ' end' : 'Map point',
+      },
+      issue,
+    };
+  }
+
+  // Keep the original ruler reading and the draft's input separate. Converting
+  // a rounded label back into a quantity can move it across a plan limit.
+  function reviewLimit(pick, system, level, attached, illustrated) {
+    if (transferIssue(pick.feet)) return null;
+    if (system !== 'SI' && system !== 'US') return null;
+    const metric = system === 'SI';
+    const value = metric
+      ? [String(+(pick.feet * 0.3048).toFixed(6)), 'm']
+      : [String(+pick.feet.toFixed(1)), 'ft'];
+    const point = pick.source === 'Map point' ? pick.source : 'Map · ' + pick.source;
+    const estimate = 'About ' + pick.reading;
+    const extra = metric && value[0].split('.')[1]?.length > 1;
+    const review =
+      (illustrated ? 'This depth is illustrative. ' : '') +
+      'At a lake elevation of ' +
+      level +
+      ', this point is about ' +
+      pick.reading +
+      ' in the model.\n\n' +
+      'Set the draft depth limit to ' +
+      value.join(' ') +
+      '?' +
+      (extra ? ' The extra digits preserve the calculation. The depth is still an estimate.' : '') +
+      (attached
+        ? '\n\nThe timed swim pairs each depth with a time. Setting this limit removes the swim from your draft. Total duration stays the same.'
+        : '') +
+      '\nInvitations already shared stay unchanged.';
+    return { value, review, action: point + ' · ' + estimate + ' · Review draft limit in ' + value[1] };
+  }
+
+  function mount({
+    camera,
+    grid,
+    canvas,
+    north,
+    $,
+    flags,
+    surface,
+    projection,
+    showBed,
+    obscured,
+    forgetPoint,
+    invalidatePick,
+    model,
+  }) {
+    // A prior app cannot retire draft picks. An older scene cannot supply its bed. Leave the
+    // guide and map usable without trying another lake's bed or dimensions.
+    if (
+      typeof invalidatePick !== 'function' ||
+      !model ||
+      !['bed', 'limit', 'allowed', 'note'].every((k) => typeof model[k] === 'function')
+    ) {
+      $('measure').hidden = true;
+      $('gauge').textContent = 'Ruler unavailable. Reopen the site to load the current map.';
+      return null;
+    }
+    const { THREE, DiveCamera } = globalThis;
+    const defaultStride = 4.5;
     let missed = false,
       uncovered = false,
       offset = 0,
-      stride = 4.5,
+      stride = defaultStride,
       serial = 0;
     const saved = [];
     const metricOn = () => $('display-units').value === 'SI';
@@ -35,7 +120,9 @@ globalThis.DiveWorld = (() => {
     function course(a, b) {
       const { out, back, cycles } = leg(a, b, north, offset, stride);
       const bearing =
-        out === null ? 'No course' : out + '° out / ' + back + '° back' + (offset ? ' adjusted' : ' true');
+        out === null
+          ? 'No course'
+          : out + '° out / ' + back + '° back' + (offset ? ' adjusted' : ' true');
       const wet = a.y < surface() && b.y < surface();
       return wet ? bearing + ' · ≈' + cycles + ' kick cycles' : bearing;
     }
@@ -71,7 +158,20 @@ globalThis.DiveWorld = (() => {
     function clear() {
       for (const item of saved) item.trace.remove();
       saved.length = 0;
+      forgetPoint?.();
       reset(false);
+    }
+    // A new visit retires the whole ruler. Closing it only leaves the mode.
+    function fresh() {
+      offset = serial = 0;
+      stride = defaultStride;
+      handled = false;
+      clear();
+      path.removeAttribute('d');
+      for (const dot of marks) {
+        dot.removeAttribute('cx');
+        dot.removeAttribute('cy');
+      }
     }
     function reset(active = false) {
       cancel();
@@ -80,6 +180,10 @@ globalThis.DiveWorld = (() => {
       showBed?.(active);
       missed = false;
       uncovered = false;
+      // A single point has no saved leg. Retire its close-up with the point.
+      if (start && !end && !saved.some(({ a, b }) => a.equals(start) || b.equals(start))) {
+        forgetPoint?.({ a: start, b: start });
+      }
       start = end = pressed = null;
       for (const node of [path, ...marks]) node.style.display = 'none';
       output.setAttribute('aria-live', active ? 'polite' : 'off');
@@ -92,23 +196,24 @@ globalThis.DiveWorld = (() => {
       line.style.display = 'none';
       paint();
     }
-    button.onclick = () => reset(!measuring);
+    button.onclick = () => reset(model.allowed() && !measuring);
     const ready = () =>
       canvas.isConnected &&
       !document.querySelector('dialog[open]') &&
       !button.hidden &&
+      model.allowed() &&
       document.body.dataset.mode === 'explore' &&
       document.body.classList.contains('unlocked');
     function locate(x, y) {
       if (!ready()) return;
       // JB-116/117. A hold can open the ruler on its very first pick.
-      // Reveal the survey and wait for a fresh choice if a shelf hid it.
+      // Reveal the bed and wait for a fresh choice if a shelf hid it.
       if (!measuring) {
         const bed = pick(x, y);
         const covered = obscured?.(ray, bed ? camera.position.distanceTo(bed) : Infinity);
         button.click();
         if (covered) {
-          stage.dispatchEvent(new Event('invalidate-pick'));
+          invalidatePick();
           uncovered = true;
           return paint();
         }
@@ -152,6 +257,7 @@ globalThis.DiveWorld = (() => {
           paint();
         },
         remove(item) {
+          forgetPoint?.(item);
           item.trace.remove();
           saved.splice(saved.indexOf(item), 1);
           if (item.b === end) reset(true);
@@ -164,32 +270,43 @@ globalThis.DiveWorld = (() => {
       canvas.dispatchEvent(new CustomEvent('ruler', { bubbles: true, detail: data }));
     };
     $('restart-measure').onclick = () => {
-      stage.dispatchEvent(new Event('invalidate-pick'));
+      invalidatePick();
       reset(true);
       button.focus({ preventScroll: true });
     };
     // JB-059. A keyboard and a tap use the same CSS-pixel ray and bed.
-    button.addEventListener('keydown', (event) => {
-      if (!measuring) return;
+    function key(event) {
+      if (
+        !measuring ||
+        !ready() ||
+        event.defaultPrevented ||
+        event.isComposing ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return false;
       if (event.key === 'Enter' && !cursor.hidden) {
         event.preventDefault();
+        cancelPick();
         const rect = canvas.getBoundingClientRect();
         mark(rect.left + u * rect.width, rect.top + v * rect.height);
-        return;
+        return true;
       }
-      if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+      const step = DiveCamera.rulerStep(event);
+      if (!step) return false;
       event.preventDefault();
-      const step = event.shiftKey ? 1 : 10;
+      cancelPick();
       const clamp = (n) => Math.max(0.04, Math.min(0.96, n));
-      u = clamp(
-        u + (step * ((event.key === 'ArrowRight') - (event.key === 'ArrowLeft'))) / canvas.clientWidth,
-      );
-      v = clamp(v + (step * ((event.key === 'ArrowDown') - (event.key === 'ArrowUp'))) / canvas.clientHeight);
+      u = clamp(u + step.x / canvas.clientWidth);
+      v = clamp(v + step.y / canvas.clientHeight);
       cursor.hidden = false;
       cursor.style.left = 100 * u + '%';
       cursor.style.top = 100 * v + '%';
-    });
-    // Find the first bed intersection inside the survey. Refine the first
+      return true;
+    }
+    button.addEventListener('keydown', key);
+    // Find the first bed intersection inside the active grid. Refine the first
     // sign change. Ignore the water plane and decorative geometry.
     function pick(x, y) {
       const box = canvas.getBoundingClientRect();
@@ -201,10 +318,11 @@ globalThis.DiveWorld = (() => {
       function above(d) {
         ray.ray.at(d, v);
         if (v.x < grid.x0 || v.x > grid.x1 || v.z < grid.z0 || v.z > grid.z1) return null;
-        return v.y - grid.surface(v.x, v.z, flags.wreck);
+        return v.y - model.bed(v.x, v.z);
       }
       let before;
-      for (let d = 0; d < camera.far; d++) {
+      const limit = model.limit(camera.far);
+      for (let d = 0; d < limit; d++) {
         const h = above(d);
         if (before > 0 && h !== null && h <= 0) {
           let low = d - 1,
@@ -257,7 +375,7 @@ globalThis.DiveWorld = (() => {
       mark(e.clientX, e.clientY);
     });
     function mark(x, y) {
-      stage.dispatchEvent(new Event('invalidate-pick'));
+      invalidatePick();
       uncovered = false;
       const p = pick(x, y);
       missed = !p;
@@ -272,7 +390,11 @@ globalThis.DiveWorld = (() => {
         trace.setAttribute('class', 'saved-leg');
         line.append(trace);
         saved.push({ a: start, b: end, trace, number: ++serial });
-        if (saved.length > 24) saved.shift().trace.remove();
+        if (saved.length > 24) {
+          const oldest = saved.shift();
+          forgetPoint?.(oldest);
+          oldest.trace.remove();
+        }
       }
       paint();
     }
@@ -297,9 +419,8 @@ globalThis.DiveWorld = (() => {
                 .join(' L'),
           );
         }
-        if (uncovered) return set('Rock detail hidden. Pick a point on the surveyed slope.');
-        if (!start)
-          return set(missed ? 'Start closer to the cove' : 'Pick two points on the lake bed or shore');
+        if (uncovered) return set(model.uncovered);
+        if (!start) return set(missed ? model.start : model.prompt);
         const points = [start, end || start].map((p) => p.clone().project(camera));
         for (const node of [path, ...marks])
           node.style.display = points.some((p) => Math.abs(p.z) > 1) ? 'none' : '';
@@ -316,35 +437,60 @@ globalThis.DiveWorld = (() => {
               )
               .join(' L'),
         );
-        if (missed)
-          return set(
-            end ? 'Pick a new start closer to the cove' : 'First point kept · Pick closer to the cove',
-          );
+        if (missed) return set(end ? model.restart : model.kept);
         return set(
           end
-            ? 'Straight line ≈ ' +
+            ? model.span +
                 length(start.distanceTo(end)) +
                 ' · Δ height ' +
                 length(Math.abs(start.y - end.y)) +
                 ' · ' +
                 course(start, end)
-            : 'Bed depth ≈ ' + point(start) + ' · Pick a second point',
+            : model.point + point(start) + ' · Pick a second point',
         );
       }
-      if (!globalThis.CoveCompass) return set('Explore the cove');
+      const { CoveCompass } = globalThis;
+      if (!CoveCompass) return set(model.explore + model.note());
       const p = projection();
       const depth = surface() - p.y;
       const month = CoveWater.month(true);
-      const { label } = CoveCompass.reading(camera.getWorldDirection(forward), north, depth, month);
+      const label = DiveCamera.lakeView(
+        CoveCompass.reading(camera.getWorldDirection(forward), north, depth, month),
+      );
+      if (!model.allowed()) return set(label + model.note());
       const [distance, temp] = CoveCompass.labels(depth, metric, month);
       set(
         ($('season').value ? CoveWater.sample(depth, month).name + ' · ' : '') +
-          'View ' +
           label +
-          (flags.buddies ? ' · Simulated water ' + temp + '\nBubbles & Wink are ≈ ' + distance + ' deep' : ''),
+          (flags.buddies
+            ? ' · Simulated water ' + temp + '\nBubbles & Wink are ≈ ' + distance + ' deep'
+            : '') +
+          model.note(),
       );
     }
-    return { paint, reset, clear };
+    function cancelPick() {
+      if (pressed || timer) handled = true;
+      cancel();
+    }
+    // The tape and reticle are siblings of the 3D map. Removing the canvas
+    // alone would leave a measurement superimposed on the fallback picture.
+    function release() {
+      fresh();
+      invalidatePick();
+      button.removeEventListener('keydown', key);
+      for (const control of [button, $('spans'), $('restart-measure')]) {
+        control.hidden = true;
+        control.onclick = null;
+      }
+      line.remove();
+      cursor.remove();
+      if ($('leg-details')) {
+        $('modal').close();
+        $('content').replaceChildren();
+        $('modal-status').textContent = '';
+      }
+    }
+    return { paint, reset, clear, fresh, key, cancelPick, release };
   }
-  return { mount, leg };
+  return { mount, leg, reviewLimit, draftPoint, mapControls: 1 };
 })();

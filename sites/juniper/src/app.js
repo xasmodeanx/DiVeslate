@@ -367,12 +367,14 @@
   $('goal').addEventListener('change', validate);
   // JB-116/117. Snapshot only. Transfer is a separate, confirmed Pro edit.
   let bedPick = null;
-  $('stage').addEventListener('invalidate-pick', () => {
+  function invalidatePick() {
     bedPick = null;
-  });
+    measuredLimit();
+  }
   $('stage').addEventListener('ruler', ({ detail: d }) => {
     const box = modal('Measured legs');
     const notes = el('div', '', box);
+    notes.id = 'leg-details';
     const step = el('label', 'Distance per kick cycle (' + (d.metric ? 'm' : 'ft') + ')', box);
     const length = el('input', '', step);
     const shift = el('label', 'Add to true course (degrees)', box);
@@ -382,7 +384,7 @@
     const apply = el('button', 'Update courses', box, 'outline');
     el(
       'p',
-      'Read from the open circle to the solid one. Dashed lines are earlier measurements. Each leg is a separate straight span, including slope. Keep up to 24. New legs replace the oldest. Changing the lake level or wreck clears them. The compass stays on true north.',
+      'Read from the open circle to the solid one. Dashed lines are earlier measurements. Each leg is a separate straight span, including slope. For each leg, kick estimates round to the nearest whole cycle. Keep up to 24 legs. New legs replace the oldest. Changing the lake level or wreck clears them. The compass stays on true north.',
       box,
       'fine',
     );
@@ -405,15 +407,10 @@
             'Choose a point outside the wreck to transfer a bed depth.',
             notes,
           );
-        if (!rebuilt && feet >= 1) {
-          const leg = d.saved.find((item) => item.b === d.p);
-          bedPick = {
-            feet,
-            level: pool.valueAsNumber,
-            wreck: flags.wreck,
-            source: leg ? 'Leg ' + leg.number + ' end' : 'Map point',
-          };
-          if (preferences.pro) el('p', 'Open Plan to use this depth.', notes, 'fine');
+        if (!rebuilt) {
+          const { pick, issue } = DiveWorld.draftPoint(d, feet, pool.valueAsNumber);
+          bedPick = pick ? { ...pick, wreck: flags.wreck } : null;
+          if (preferences.pro) el('p', issue || 'Open Plan to use this depth.', notes, 'fine');
         }
       }
       if (!d.saved.length) el('p', 'Tap two points on the map to compare them.', notes);
@@ -460,29 +457,25 @@
   function measuredLimit() {
     const action = $('bed-limit');
     action.hidden = !bedPick || bedPick.level !== pool.valueAsNumber || bedPick.wreck !== flags.wreck;
-    if (!action.hidden && bedPick.feet > 60) action.hidden = true;
-    if (action.hidden) return;
+    if (action.hidden) {
+      action.textContent = '';
+      action.onclick = null;
+      return;
+    }
     const pick = bedPick;
-    const value =
-      system === 'SI'
-        ? [String(+(pick.feet * 0.3048).toFixed(6)), 'm']
-        : [String(+pick.feet.toFixed(1)), 'ft'];
-    const label = Outing.display(value, Outing.unit('depth', system)) + (system === 'SI' ? ' m' : ' ft');
-    action.textContent = pick.source + ' · Set depth limit to ≈' + label;
+    const review = () => globalThis.DiveWorld?.reviewLimit?.(
+      pick, system, CoveSettings.length(pick.level), !!attached, false
+    );
+    const edit = review();
+    if (!edit) {
+      action.hidden = true;
+      return;
+    }
+    action.textContent = edit.action;
     action.onclick = () => {
-      if (
-        bedPick !== pick ||
-        !confirm(
-          'Replace your plan depth limit with the estimated bed depth of ' +
-            label +
-            ' at lake level ' +
-            CoveSettings.length(pick.level) +
-            '?' +
-            (attached ? ' This removes the timed swim.' : '') +
-            ' Your invitation stays the same.',
-        )
-      )
-        return;
+      const current = review();
+      if (bedPick !== pick || !current || !confirm(current.review)) return;
+      const { value } = current;
       detach();
       profile.depth = value;
       origin('Estimated bed depth · ' + CoveSettings.length(pick.level) + ' lake level');
@@ -795,6 +788,8 @@
     session=createOutingSession();
     receivedHash='';
     leaveView();
+    bedPick=null;
+    scene?.freshMeasure?.();
     if(document.body.classList.contains('full'))expand(false);
     resetOutingVisit({
       ui:{$,all,show},stopReplay,buddyScan,presenter,sharing,reviewSteps,preferences,editor,
@@ -1010,6 +1005,7 @@
   }
   function drawer(open) {
     document.body.classList.toggle('reading', open);
+    scene?.guideFrame?.();
     $('book').setAttribute('aria-expanded', open);
     if (!open) return;
     options(false);
@@ -1304,8 +1300,6 @@
     scene?.water(index);
   }
   $('water').onchange = () => setWater($('water').selectedIndex);
-  click('closer', () => scene.zoom(0.8));
-  click('farther', () => scene.zoom(1.25));
   function expand(full) {
     document.body.classList.toggle('full', full);
     const btn = $('expand');
@@ -1417,6 +1411,7 @@
     $('loading').classList.toggle('complete', percent === 100);
   }
   function unavailable() {
+    scene?.releaseControls?.();
     adventure.loss();
     journey?.exit();
     show('trip-open', false);
@@ -1433,7 +1428,7 @@
   function script(path) {
     return new Promise((resolve, reject) => {
       const tag = document.createElement('script');
-      tag.src = path;
+      tag.src = DiveSiteFile(path);
       tag.onload = resolve;
       tag.onerror = reject;
       document.head.append(tag);
@@ -1461,8 +1456,10 @@
   // Start the survey independently so the pocket atlas also works when
   // a device cannot start WebGL.
   const terrainNames = ['grid', 'terrain', 'geography'];
-  const moduleFile = (name) =>
-    location.protocol === 'file:' ? script('src/' + name + '.js') : import('./' + name + '.js?v=Shore1');
+  const moduleFile = async (name) =>
+    location.protocol === 'file:'
+      ? script('src/' + name + '.js')
+      : import(DiveSiteFile('src/' + name + '.js?v=Shore1'));
   const geography = (
     typeof createScene === 'undefined' ? Promise.all(terrainNames.map(moduleFile)) : Promise.resolve()
   ).then(
@@ -1511,9 +1508,10 @@
       }
       if (!(await geography)) throw Error('Missing terrain');
       loaded(75);
+      if (globalThis.createScene?.mapControls !== 1) throw Error('Incompatible map controls');
       scene = createScene($('map'), pins, flags, unavailable, reduced.matches, () => {
         if (scene) updateStoryteller();
-      });
+      }, invalidatePick);
       seasonOptions();
       if (typeof createJourney === 'function' && typeof visitShots === 'function')
         journey = createJourney($, scene, reduced);
@@ -1561,7 +1559,10 @@
     else if (!welcome.open && !document.querySelector('dialog[open]') &&
       document.body.dataset.mode === 'explore') openOverview();
   });
-  const terrain = deferTerrain(start);
+  const terrain = deferTerrain(start, () => {
+    if (readyToEnter && !direct && session.active?.edition.status !== 'Canceled' &&
+        document.body.dataset.mode !== 'explore') mode('explore');
+  });
   mode('explore');
   activeBanner();
   watchOutingVisits({getSession:()=>session,dirty:()=>dirty,reset:freshVisit,receive,view:viewpoint});

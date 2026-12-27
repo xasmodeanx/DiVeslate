@@ -7,6 +7,7 @@
   let loading;
   /** Load the bundled renderer only on first live demonstration. Offline editions embed the same bytes. */
   function ready() {
+    if (!window.DiveCamera) return Promise.reject(Error('Camera controls unavailable'));
     if (window.THREE?.OrbitControls) return Promise.resolve();
     if (missingBundle()) return Promise.reject(Error('Missing offline renderer'));
     if (loading) return loading;
@@ -393,13 +394,10 @@
       view = { width, height, angles, target };
       reset();
     }
-    function rotate(dx, dy) {
-      const v = camera.position.clone().sub(controls.target);
-      const s = new T.Spherical().setFromVector3(v);
-      s.theta += dx;
-      s.phi = Math.min(Math.PI - 0.1, Math.max(0.1, s.phi + dy));
-      camera.position.setFromSpherical(s).add(controls.target);
-      controls.update();
+    function act(name) {
+      if (dead || suspended || lostContext || document.hidden) return;
+      if (name === 'restore') return reset();
+      window.DiveCamera.orbit(T, camera, controls, name);
       paint();
     }
     function zoom(f) {
@@ -431,11 +429,11 @@
       text('Drag to rotate · Pinch to zoom', 'muted small'),
       box(
         'actions',
-        tool('Rotate left', 'rotate-ccw', () => rotate(-0.28, 0)),
-        tool('Rotate right', 'rotate-cw', () => rotate(0.28, 0)),
-        tool('Zoom out', 'zoom-out', () => zoom(1.24)),
-        tool('Zoom in', 'zoom-in', () => zoom(0.81)),
-        tool('Reset camera', 'focus', reset),
+        tool('Rotate left', 'rotate-ccw', () => act('left')),
+        tool('Rotate right', 'rotate-cw', () => act('right')),
+        tool('Zoom out', 'zoom-out', () => act('farther')),
+        tool('Zoom in', 'zoom-in', () => act('nearer')),
+        tool('Reset camera', 'focus', () => act('restore')),
       ),
     );
     host.append(buttons);
@@ -446,21 +444,9 @@
     canvas.onpointercancel = () => {
       start = null;
     };
-    canvas.onkeydown = (e) => {
-      const action = {
-        ArrowLeft: () => rotate(-0.2, 0),
-        ArrowRight: () => rotate(0.2, 0),
-        ArrowDown: () => rotate(0, 0.18),
-        ArrowUp: () => rotate(0, -0.18),
-        '+': () => zoom(0.85),
-        '-': () => zoom(1.18),
-        Home: reset,
-      }[e.key];
-      if (typeof action === 'function') {
-        e.preventDefault();
-        e.stopPropagation();
-        action();
-      }
+    canvas.onkeydown = (event) => {
+      if (!dead && !suspended && !lostContext && !document.hidden)
+        window.DiveCamera.keydown(event, act, false);
     };
     controls.addEventListener('change', paint);
     const resize = new ResizeObserver(size);

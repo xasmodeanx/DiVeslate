@@ -54,7 +54,10 @@ globalThis.SpringScene = (() => {
     }
   }
 
-  async function open(get, update, failed, selected) {
+  async function open(get, update, failed, selected, controlsVersion) {
+    // A previous guide attaches its own zoom handlers and an uncancelable
+    // ruler. Reject that combination before borrowing the canvas.
+    if (get && controlsVersion!==1) throw Error('Incompatible spring controls');
     const model = globalThis.BlueHole;
     if (!model || !globalThis.buildBasin) throw Error('Model reader unavailable');
     let timer;
@@ -66,8 +69,8 @@ globalThis.SpringScene = (() => {
       const libs = async () => {
         if(globalThis.document?.documentElement?.dataset?.portable==='true' && !globalThis.THREE?.OrbitControls)
           throw Error('Local graphics unavailable');
-        if (!globalThis.THREE) await import('../vendor/three.min.js'+key);
-        if (!globalThis.THREE?.OrbitControls) await import('../vendor/OrbitControls.js'+key);
+        if (!globalThis.THREE) await import(DiveSiteFile('vendor/three.min.js'+key));
+        if (!globalThis.THREE?.OrbitControls) await import(DiveSiteFile('vendor/OrbitControls.js'+key));
       };
       if (!cache || cache.digest!==model.digest) {
         const entry={digest:model.digest, promise:load(model)};
@@ -167,6 +170,8 @@ globalThis.SpringScene = (() => {
     if(!globalThis.SpringGround || !globalThis.createSpringLandscape)
       throw Error('Surrounding land unavailable');
     if(!model.bedding)throw Error('Incompatible basin model');
+    if(!globalThis.DiveCamera || (!preview && !globalThis.createMapControls))
+      throw Error('Missing map controls');
     const canvas = document.createElement('canvas');
     canvas.tabIndex = 0;
     canvas.setAttribute('role','img');
@@ -178,6 +183,9 @@ globalThis.SpringScene = (() => {
     const listen = (el, type, fn, opts = {}) => el.addEventListener(type, fn, {...opts, signal:abort.signal});
     let stopped = false, cinema = false, measuring, resizeObserver, released = false;
     let cut = false, night = false, plan = 'above', pausedPose, subject;
+    let mapControls, lastLabels, restorePose = above, returnName = 'Basin';
+    const spans=Array.from(rail.children);
+    let markUnit, markSizes, marks=[];
     let groundsKey, groundsGuide;
     let lastW = 0, lastH = 0, onSize;
     const north = SpringAtlas.north, pair = [];
@@ -592,9 +600,14 @@ globalThis.SpringScene = (() => {
       // Keep the site boundary and estimate cues when the arrow keys
       // change meaning. Only the action instructions belong to a mode.
       const controls=measuring?.active ?
-        'Measure. Use the arrows to move the cursor. Press Enter to mark solid terrain.' :
-        'Drag or use arrows to turn. Shift and arrows pan. Plus and minus zoom. Home resets.';
-      const imageLabel='Blue Hole in 3D. '+description+' Cave closed to entry. Model dimensions are approximate. Stripes mark estimates. '+evidence+' '+controls;
+        'Measure. Arrows move the cursor. Hold Shift for finer steps. Press Enter to mark solid terrain. Home restores the view.' :
+        'Drag or use arrows to turn. Shift and arrows pan. Plus and minus zoom. '+
+        (preview ? 'Home resets.' : 'Home restores the view.');
+      const adjusted=!preview && plan==='manual';
+      const position=adjusted ? 'View adjusted. Restore view returns to '+returnName+'. ' : '';
+      const details=adjusted && description==='Full basin.' ? '' : description;
+      const scaleNote=cut?' Depth marks start at the surface. The floor can be deeper than the last mark.':'';
+      const imageLabel='Blue Hole in 3D. '+position+details+scaleNote+' Cave closed to entry. Model dimensions are approximate. Stripes mark estimates. '+evidence+' '+controls;
       if(canvas.getAttribute('aria-label')!==imageLabel) canvas.setAttribute('aria-label',imageLabel);
       const sectionText=grate ? 'View from open water' :
         hiddenWall ? (preview ? 'Turn off Cutaway or Reset to see the basin' : 'Turn off Cutaway to see the basin') :
@@ -612,7 +625,6 @@ globalThis.SpringScene = (() => {
         (!cut || sprite.position.x <= cx) && !measuring?.active;
       if(!render())return;
       if(groundsKey && !groundsGuide)return above(true);
-      groundsGuide?.arrange(groundsKey,plan==='grounds',lastW,lastH,project);
       const depthY=groundsKey?0:orbit.target.y;
       focus.value = 100*depthY/end[1];
       const depth = Math.round(-depthY/(metric()?1:.3048));
@@ -629,28 +641,75 @@ globalThis.SpringScene = (() => {
       }
       const distance = camera.position.distanceTo(orbit.target);
       rail.hidden = !cut || camera.position.x-cx < distance*.44 || Math.abs(camera.position.y-orbit.target.y) > distance*.88;
-      const reserved=[];
-      const reading=preview && !get('here').hidden;
-      let top = -Infinity;
-      Array.from(rail.children).forEach((span,i) => {
-        const d = (metric()?10:30)*i;
-        const p = project(new T.Vector3(cx,-d*(metric()?1:.3048),cz+16.7));
-        span.hidden = !p.visible || p.y < (reading?94:preview?10:58) || p.y > lastH-(preview?10:85) || p.y-top<29;
-        span.textContent = (d?'≈':'')+d+unit;
-        span.style.transform = 'translate(calc('+Math.max(55,p.x)+'px - 100%),calc('+p.y+'px - 50%))';
-        if (!span.hidden) {
-          top=p.y;
-          if(!rail.hidden && plan==='manual')
-            reserved.push({x:Math.max(55,p.x)-56,y:p.y-10,w:56,h:20});
+      lastLabels={project,heading:heading(),width:lastW,height:lastH,cut,focus:orbit.target,plan,subject,viewing,groundsKey};
+      measuring?.draw(true);
+      layout(true);
+    }
+
+    // Anchor each full depth at the projected height. The text, padding and
+    // tick can be wider than the distance from the rock to the screen edge.
+    // Cache their combined size during motion. A label-only layout can change
+    // that size even when neither the camera nor the canvas has moved.
+    function depthMarks(reuse) {
+      const metres=metric();
+      if(markUnit!==metres) {
+        markUnit=metres;
+        markSizes=null;
+        spans.forEach((span,i)=>{
+          const depth=(metres?10:30)*i;
+          span.textContent=(depth?'≈':'')+depth+(metres?' m':' ft');
+        });
+      }
+      if(rail.hidden) {
+        markSizes=null;
+        return [];
+      }
+      if(!reuse || !markSizes) {
+        for(const span of spans) span.hidden=false;
+        const sizes=spans.map(span=>span.getBoundingClientRect());
+        if(sizes.some(r=>!r.width || !r.height)) {
+          markSizes=null;
+          return [];
         }
+        markSizes=sizes;
+      }
+      const marks=[];
+      const reading=preview && !get('here').hidden;
+      let next=-Infinity;
+      spans.forEach((span,i)=>{
+        const d=(metres?10:30)*i;
+        const p=project(new T.Vector3(cx,-d*(metres?1:.3048),cz+16.7));
+        const {width:w,height:h}=markSizes[i];
+        const y=p.y-h/2;
+        const nearEdge=preview && (p.y<(reading?94:10) || p.y>lastH-10);
+        span.hidden=!p.visible || w+8>lastW || nearEdge || y<Math.max(next,2) || y+h>lastH-2;
+        if(span.hidden)return;
+        const x=Math.max(4,Math.min(lastW-4,Math.max(55,p.x))-w);
+        span.style.transform='translate('+x+'px,'+y+'px)';
+        next=y+h+6;
+        marks.push({x,y,w,h,span});
       });
-      update({project,heading:heading(),width:lastW,height:lastH,cut,focus:orbit.target,plan,subject,reserved,viewing,groundsKey});
-      measuring?.draw();
+      return marks;
+    }
+    function updateDepthMarks() {
+      if(stopped || cinema)return;
+      for(const mark of marks) {
+        const covered=mark.covered || measuring?.covers?.(mark,lastW,lastH);
+        mark.span.style.visibility=covered?'hidden':'';
+      }
+    }
+    function layout(reuse=false) {
+      if (stopped || cinema || !lastLabels) return;
+      groundsGuide?.arrange(groundsKey,plan==='grounds',lastW,lastH,project);
+      marks=depthMarks(reuse);
+      update({...lastLabels,reserved:[],depthMarks:marks});
+      updateDepthMarks();
     }
     function resize() {
       if (stopped) return;
       const {w,h} = dimensions();
       if (!w || !h) return;
+      markSizes=null;
       const old = homeDistance;
       lastW = w; lastH = h;
       camera.aspect = w/h;
@@ -723,6 +782,8 @@ globalThis.SpringScene = (() => {
       get('cut').setAttribute('aria-pressed','false');
       map.classList.remove('cut');
       groundsKey=key;
+      restorePose=()=>grounds(key);
+      returnName=groundsGuide.views[key][0];
       setPose(...groundsGuide.frame(key,lastW,lastH),'grounds');
     }
     function poolLens(){
@@ -747,11 +808,15 @@ globalThis.SpringScene = (() => {
       if(!orbit.update())draw();
     }
     function above(align = false) {
+      restorePose=()=>above(align);
+      returnName=align?'North up':'Basin';
       const angle = Math.atan2(north[1],north[0]) - (align ? 0 : .31);
       setPose(new T.Vector3(cx,-.85,cz),new T.Vector3(-Math.cos(angle)*.31,1,-Math.sin(angle)*.31),
         fit(29.6,preview && lastH<355 && lastW<500?53:38.5),align ? 'north' : 'above');
     }
     function side() {
+      restorePose=side;
+      returnName='Side view';
       if (preview) return setPose(new T.Vector3(cx,-10,cz),new T.Vector3(1,.55,.14),fit(45.5,45),'side');
       setPose(new T.Vector3(cx,-11.6,cz),new T.Vector3(1,.39,.10),fit(44,45),'side');
     }
@@ -768,6 +833,8 @@ globalThis.SpringScene = (() => {
       cancel();
       plan = 'landmark';
       subject=view;
+      restorePose=()=>center(point,view);
+      returnName=globalThis.SpringPlaces?.spots[view]?.[0] || 'Basin';
       const v = new T.Vector3(...point);
       if (view==='east') {
         // Keep the true pin above water and the depth slider on its surface datum.
@@ -844,15 +911,12 @@ globalThis.SpringScene = (() => {
       if (v.y < -11 && !cut) offset.set(0,1,-.16);
       setPose(v,offset,distance,'landmark');
     }
-    function move(turn,tilt=0,scale=1) {
+    function act(name) {
+      if (stopped || cinema || !orbit.enabled) return;
       cancel();
+      if (name==='restore') return preview ? home() : restorePose();
       plan = 'manual';
-      const pose = new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
-      pose.theta += turn;
-      pose.phi = T.MathUtils.clamp(pose.phi + tilt,orbit.minPolarAngle,orbit.maxPolarAngle);
-      pose.radius *= scale;
-      camera.position.setFromSpherical(pose).add(orbit.target);
-      orbit.update();
+      DiveCamera.orbit(T,camera,orbit,name);
     }
     function pointAt(fraction) {
       const depth = -end[1] * fraction;
@@ -865,8 +929,12 @@ globalThis.SpringScene = (() => {
       if(animate || !preview) subject=null;
       plan = 'manual';
       const start = orbit.target.clone();
+      const view = camera.position.clone().sub(start).divideScalar(homeDistance);
+      returnName='Depth setting';
       const from = start.y / end[1];
       const offset = start.sub(pointAt(from));
+      const destination = pointAt(fraction).addScaledVector(offset, animate ? 0 : 1);
+      restorePose=()=>setPose(destination,view,view.length()*homeDistance,'manual');
       const to = t => {
         const target = pointAt(from+(fraction-from)*t);
         // Slider scrubs preserve a manual horizontal pan. The named endpoints recenter.
@@ -885,30 +953,6 @@ globalThis.SpringScene = (() => {
       }
       frame = requestAnimationFrame(glide);
     }
-    function pan(x,y) {
-      cancel();
-      plan = 'manual';
-      const delta = new T.Vector3(x,y,0).applyQuaternion(camera.quaternion);
-      delta.multiplyScalar(camera.position.distanceTo(orbit.target)*.065);
-      camera.position.add(delta);
-      orbit.target.add(delta);
-      orbit.update();
-    }
-
-    const actions = {
-      ArrowLeft:() => move(-.26),ArrowRight:() => move(.26),
-      ArrowUp:() => move(0,-.22),ArrowDown:() => move(0,.22),
-      '+':() => move(0,0,.78),'-':() => move(0,0,1/.78),Home:home
-    };
-    canvas.onkeydown = e => {
-      if (cinema || measuring?.key(e)) return;
-      if (!Object.hasOwn(actions,e.key) || e.altKey || e.ctrlKey || e.metaKey) return;
-      e.preventDefault();
-      if (e.shiftKey && e.key.startsWith('Arrow'))
-        pan(...({ArrowUp:[0,1],ArrowDown:[0,-1],ArrowRight:[1,0],ArrowLeft:[-1,0]})[e.key]);
-      else actions[e.key]();
-    };
-
     // Illustrative buddies share the scale and are excluded from ray picking.
     function crew() {
       if (!globalThis.CoveCels?.ready || pair.length || stopped) return;
@@ -938,6 +982,7 @@ globalThis.SpringScene = (() => {
       pausedPose = [camera.position.clone(),camera.quaternion.clone(),orbit.target.clone(),camera.fov,homeDistance];
       cinema = true;
       swimming = swim;
+      mapControls?.suspend(true);
       orbit.enabled = false;
       sky.immersive.value = 1;
       onSize = onResize;
@@ -985,7 +1030,7 @@ globalThis.SpringScene = (() => {
       if(groundsKey)camera.far=orbit.maxDistance+210;
       orbit.enabled = true;
       map.append(canvas);
-      canvas.tabIndex = 0;
+      mapControls?.suspend(false);
       resize();
       layers();
     }
@@ -1001,6 +1046,7 @@ globalThis.SpringScene = (() => {
       stopRim();
       stopGrounds();
       stopJoins();
+      mapControls?.release();
       abort.abort(); cancel();
       clip.water?.release();
       sky.wall?.dispose();
@@ -1051,6 +1097,11 @@ globalThis.SpringScene = (() => {
     canvas.style.touchAction='none';
     map.replaceChildren(canvas);
     SpringAtlas.bind(data);
+    if (preview) listen(canvas,'keydown',event=>{
+      if (!stopped && !cinema && !document.hidden && !document.querySelector('dialog[open]'))
+        DiveCamera.keydown(event,act);
+    });
+    else mapControls=createMapControls({canvas,camera,act,layout,heading,cue:()=>get('cave-limit').textContent,subject:()=>returnName,cancelPick:()=>measuring?.cancelPick(),ruler:event=>measuring?.key(event)});
     resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
     if (!preview) resize();
@@ -1076,8 +1127,8 @@ globalThis.SpringScene = (() => {
     }else noGrounds();
     return {T,canvas,model,data,camera,orbit,rock,hull,ground,landing,east,line,fixture,pick,clip,project,heading,end,grateBehind,wallBehind,floorBehind,
       freshMeasure:()=>measuring?.fresh(), resetMeasure:()=>measuring?.reset(), attachRuler:r=>{measuring=r;},
-      resize, draw, cancel, release, enter, firstPerson, exit,
-      home, above, side, center, section, layers, travel, move, grounds, lighting:v=>{night=v; layers();},
+      resize, draw, cancel, release, enter, firstPerson, exit, updateDepthMarks,
+      home, above, side, center, section, layers, travel, grounds, lighting:v=>{night=v; layers();},
       get joins(){return clip.joins;}, get groundsKey(){return groundsKey;},
       get cut(){return cut;}, get night(){return night;},
       get cinema(){return cinema;}, get stopped(){return stopped;}};
@@ -1088,5 +1139,5 @@ globalThis.SpringScene = (() => {
     const data=await load(BlueHole);
     return mount(THREE,BlueHole,data,get,update,failed,true,selected);
   }
-  return {open,preview,visibleHit,obscured};
+  return {open,preview,visibleHit,obscured,mapControls:1};
 })();

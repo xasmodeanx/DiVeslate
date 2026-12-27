@@ -340,11 +340,11 @@
       // Use the actual controls as exclusion boxes. A narrow screen
       // can put two adjacent roofs within one line of type.
       const box=get('map').getBoundingClientRect();
-      const controls=preview?'.bar button,.zoom button':'#stage .controls > button,#scene-notes span,#ocean';
+      const controls=preview?'.bar button,.zoom button':'#stage .controls > button,#map-actions,#scene-notes span,#ocean,.map-flow #turn-center,#move-cue';
       const placed=[];
       for(const node of document.querySelectorAll(controls)){
         const r=node.getBoundingClientRect();
-        if(r.width)placed.push({l:r.left-box.left,r:r.right-box.left,y:r.top-box.top,end:r.bottom-box.top});
+        if(r.width && getComputedStyle(node).visibility!=='hidden')placed.push({l:r.left-box.left,r:r.right-box.left,y:r.top-box.top,end:r.bottom-box.top});
       }
       for(const {el,at,dir} of buttons){
         const p=project(at);

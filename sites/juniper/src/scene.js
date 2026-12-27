@@ -1,7 +1,8 @@
 // Optional scene. Inputs are visual preferences, a normalized cursor and model coordinates.
 // Never read a form value here. Losing WebGL leaves the rest of the page intact.
-globalThis.createScene = function createScene(container, pins, flags, lost, reduced, refresh) {
+globalThis.createScene = function createScene(container, pins, flags, lost, reduced, refresh, invalidatePick) {
   'use strict';
+  if (!globalThis.DiveCamera || !globalThis.createLakeControls) throw Error('Missing map controls');
   const grid = readJuniperTerrain(JuniperGrid, Site.wreck);
   const basin = readJuniperBasin(JuniperBasin, grid);
   const V = THREE.Vector3,
@@ -51,7 +52,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
 
   const lake = createLake(THREE, scene, grid, Site, basin);
   const ledges = createLedges(THREE, grid, lake.rockMaterial);
-  let measuring = false;
+  let measuring = false, actions, bedFocus;
   scene.add(ledges.mesh);
   const wreck = buildWreck(THREE, lake, grid.surface, Site.wreck);
   scene.add(wreck);
@@ -210,6 +211,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       };
   }
   function overview(instant = false, vertical = false) {
+    bedFocus = null;
     overhead = vertical;
     camera.zoom = 1;
     flags.closeup = false;
@@ -291,12 +293,13 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     camera.clearViewOffset();
     const w = container.clientWidth,
       h = container.clientHeight;
-    if (w && h && w < 1060 && document.body.classList.contains('unlocked')) {
+    if (w && h && w < 1060 && document.body.matches('.unlocked.reading')) {
       if (w > 560) camera.setViewOffset(w, h, -w * 0.26, 0, w, h);
       else camera.setViewOffset(w, h, 0, h * 0.275, w, h);
     }
   }
   function focus(i, instant = false) {
+    bedFocus = null;
     overhead = false;
     focusIndex = i;
     layers();
@@ -367,6 +370,11 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     camera.updateProjectionMatrix();
     renderer.setSize(w, h);
     trace();
+    restore();
+  }
+  function restore() {
+    camera.clearViewOffset();
+    if (bedFocus) return fly(bedFocus, v(0, 85, 44), true);
     if (focusIndex < 0) overview(true, overhead);
     else focus(focusIndex, true);
   }
@@ -382,9 +390,10 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     // text and on short screens where desktop pins share a phone-sized map.
     const bounds = container.getBoundingClientRect();
     const occupied = Array.from(
-      container.parentElement.querySelectorAll('.controls > button, #pool-badge, #options'),
+      container.parentElement.querySelectorAll('.controls > button, #map-actions, #angle-note, #pool-badge, #options, .map-flow #turn-center'),
     )
       .concat(document.getElementById('ocean'))
+      .filter((node) => getComputedStyle(node).visibility !== 'hidden')
       .map((node) => node.getBoundingClientRect())
       .filter((b) => b.width && b.height);
     // JB-119. Label the bed at submerged landmarks. The pickup itself
@@ -552,12 +561,19 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     moon.visible = above && dark;
     if (moon.visible) moon.position.copy(view.position).addScaledVector(moonDirection, 1300);
   }
-  const world = globalThis.DiveWorld?.mount({
+  const rulerModel = createScene.rulerModel(grid, flags);
+  const world = globalThis.DiveWorld?.mapControls === 1 ? DiveWorld.mount({
+    invalidatePick,
+    model: rulerModel,
     camera,
     grid,
     // JB-025, JB-116. Show the unadorned slope before selecting a survey point.
+    forgetPoint(leg) {
+      if (!leg || bedFocus?.equals(leg.a) || bedFocus?.equals(leg.b)) bedFocus = null;
+    },
     showBed(active) {
       measuring = active;
+      actions?.measure(active);
       ledges.mesh.visible = flags.ledges && !active;
       redraw = true;
     },
@@ -570,7 +586,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     $: (id) => document.getElementById(id),
     surface: () => pool - Site.level.origin,
     projection: () => pair.position,
-  });
+  }) : null;
   // JB-119. Only test an actual tap. The bed masks objects on the far shore.
   renderer.domElement.addEventListener('inspect-site', ({ detail: { ray, distance } }) => {
     if (visitor || flags.reading) return;
@@ -609,6 +625,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     angleChanged(false);
     camera.clearViewOffset();
     layers();
+    bedFocus = detail.clone();
     fly(detail, v(0, 85, 44));
   });
   let painted = false;
@@ -669,7 +686,8 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     crew?.lights(camera, lake, pool - Site.level.origin);
     lake.reflectShore(renderer, camera, flags.closeup && !measuring && focusIndex !== 0, project);
     renderer.render(scene, camera);
-    world?.paint();
+    if (world) world.paint();
+    else actions?.unavailable();
     crew?.project(camera, renderer.domElement, grid.surface, wreck, night);
     if (project) labelPoints();
     if (!painted) {
@@ -681,6 +699,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     'webglcontextlost',
     () => {
       alive = false;
+      actions.release();
       observer.disconnect();
       controls.dispose();
       lost();
@@ -688,6 +707,27 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     },
     { once: true },
   );
+  actions = createLakeControls({
+    legacyZoom: typeof invalidatePick !== 'function',
+    canvas: renderer.domElement, camera, controls,
+    prepare() {
+      flight = null;
+      redraw = true;
+    },
+    restore,
+    subject() {
+      if (bedFocus) return 'Ruler point';
+      if (focusIndex >= 0) return Site.stops[focusIndex][0];
+      return overhead ? 'North up' : 'Cove';
+    },
+    layout: labelPoints,
+    ruler: world,
+    note: rulerModel.note,
+    heading: () => {
+      camera.getWorldDirection(facing);
+      return (Math.atan2(facing.x, -facing.z) - geo.north) * 180 / Math.PI;
+    },
+  });
   tint();
   seek(0);
   overview(true);
@@ -706,6 +746,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     const before = [container.clientWidth, container.clientHeight];
     flight = null;
     controls.enabled = false;
+    actions.suspend(true);
     host.append(canvas);
     if (crew?.overlay) host.append(crew.overlay);
     canvas.style.filter = '';
@@ -795,6 +836,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
         if (crew.overlay) container.after(crew.overlay);
         if (!alive) return;
         controls.enabled = true;
+        actions.suspend(false);
         renderer.setSize(container.clientWidth, container.clientHeight);
         if (before[0] !== container.clientWidth || before[1] !== container.clientHeight) resize();
         seek(t);
@@ -811,6 +853,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
         ? ($, free, motion, plain, level, anchor) => {
             flight = null;
             controls.enabled = false;
+            actions.suspend(true);
             ledges.mesh.visible = true;
             path.visible = ring.visible = pair.visible = false;
             if (crew) crew.root.visible = false;
@@ -826,6 +869,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
               renderer.domElement.style.filter = '';
               if (!alive) return;
               controls.enabled = true;
+              actions.suspend(false);
               resize();
               seek(t);
               tint();
@@ -872,6 +916,7 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
     },
     seek,
     progress: () => t,
+    freshMeasure: world?.fresh,
     resetMeasure: world?.reset,
     clearMeasure: world?.clear,
     focus,
@@ -897,11 +942,28 @@ globalThis.createScene = function createScene(container, pins, flags, lost, redu
       waterMode = mode;
       tint();
     },
-    zoom(factor) {
-      flight = null;
+    guideFrame() {
+      if (!alive || visitor || focusIndex < 0 || flags.closeup) return;
+      frameStop();
       redraw = true;
-      camera.position.sub(controls.target).multiplyScalar(factor).add(controls.target);
-      controls.update();
     },
+    releaseControls: actions.release,
   };
 };
+globalThis.createScene.mapControls = 1;
+
+// Site bed coordinates and ray limits are in feet. Read layer switches at each pick.
+globalThis.createScene.rulerModel = (grid, flags) => Object.freeze({
+  allowed: () => true,
+  bed: (x, z) => grid.surface(x, z, flags.wreck),
+  limit: far => far,
+  note: () => '',
+  explore: 'Explore the cove',
+  uncovered: 'Rock detail hidden. Pick a point on the surveyed slope.',
+  prompt: 'Pick two points on the lake bed or shore',
+  start: 'Start closer to the cove',
+  restart: 'Pick a new start closer to the cove',
+  kept: 'First point kept · Pick closer to the cove',
+  point: 'Bed depth ≈ ',
+  span: 'Straight line ≈ ',
+});
