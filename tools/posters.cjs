@@ -1,3 +1,4 @@
+/* global DiveLessons */
 // Render original classroom diagrams to WebP using the very same canvas the audience sees.
 'use strict';
 const { app, launch, publicContext } = require('./browser.cjs');
@@ -5,7 +6,7 @@ const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 /** Render exactly the requested model, without screenshots, labels, live data, or the rest of the page. */
-async function draw(page, id) {
+async function draw(page, id, initial = false) {
   await page.goto(app + '#classroom/' + id);
   await page.waitForFunction(
     (id) => document.querySelector('.experiment-picker select')?.value === id,
@@ -18,11 +19,16 @@ async function draw(page, id) {
     henry: ['1 half-time'],
     ears: ['Tube opens'],
     temperature: ['Locked piston'],
-    boyle: ['3 ATA'],
-    frames: [],
+    boyle: ['2 ATA'],
+    frames: ['Compare at water level'],
     lane: ['Tilt'],
+    'sky-window': ['Trace the light'],
+    'shell-view': ['Show the crossing'],
+    'color-path': ['Show the return'],
+    trim: ['Release the carrier'],
   };
-  for (const name of poses[id] || [])
+  const start = { boyle: ['1 ATA'], henry: ['Start'], ears: ['At rest'] };
+  for (const name of (initial ? start : poses)[id] || [])
     await page.getByRole('button', { name, exact: true }).first().click();
   const code = await canvas.evaluate(async (src, id) => {
     const w = 820,
@@ -67,6 +73,10 @@ async function draw(page, id) {
         lane: '#285376',
         henry: '#234669',
         regulator: '#204862',
+        'sky-window': '#214a71',
+        'shell-view': '#394562',
+        'color-path': '#234963',
+        trim: '#165163',
       }[id] || '#19515d';
     const g = ctx.createRadialGradient(w * 0.47, h * 0.41, 0, w * 0.47, h * 0.43, w * 0.69);
     g.addColorStop(0, tint);
@@ -110,6 +120,13 @@ async function main() {
     const ids = await page.evaluate(() => [...DS.experiments.experiments.keys()]);
     for (const id of ids) {
       assert.match(id, /^[a-z-]+$/);
+      if (await page.evaluate((id) => Object.hasOwn(DiveLessons.predictions, id), id)) {
+        const prompt = await draw(page, id, true);
+        fs.writeFileSync(path.join(dest, 'demo-' + id + '-start.webp'), prompt, { flag: 'wx' });
+        console.log(id + '-start', prompt.length);
+        await page.goto(app + '#classroom');
+        await page.locator('.demo-card').first().waitFor();
+      }
       const out = await draw(page, id);
       fs.writeFileSync(path.join(dest, 'demo-' + id + '.webp'), out, { flag: 'wx' });
       console.log(id, out.length);

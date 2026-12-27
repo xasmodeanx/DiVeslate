@@ -21,6 +21,8 @@ const api = [
   'DiveClasses',
   'DiveHistory',
   'DiveLessons',
+  'DiveOptics',
+  'DiveTrim',
   'DivePlot',
   'DiveReference',
   'DiveGlyphs',

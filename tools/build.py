@@ -383,38 +383,56 @@ def digest(tree):
     return files
 
 
-GUIDE_ASSET = re.compile(
-    r'(?P<tag><(?:script(?: defer| async)? src|link rel="stylesheet" href)=")'
-    r'(?P<path>[a-zA-Z0-9./_-]+\.(?:js|css))(?P<query>\?[^"]*)?"'
+STARTUP_ASSET = re.compile(
+    r'(?P<tag><(?:script(?: defer| async)? src|link rel="(?:stylesheet|icon)" href)=")'
+    r'(?P<path>[a-zA-Z0-9./_-]+\.(?:js|css|svg))(?P<query>\?[^"]*)?"'
 )
+RENDERER = ("vendor/OrbitControls.js", "vendor/three.min.js")
 
 
-def version_guides(tree, files, rows):
-    """Give each startup script and stylesheet its own byte-derived cache key.
+def runtime_keys(files, folder=""):
+    """Resolve late-loaded files relative to the document that requests them."""
+    keys = {
+        path: sha[:16]
+        for path, sha in files.items()
+        if not folder and re.fullmatch(r"assets/[a-z0-9-]+\.(svg|webp)", path)
+    }
+    for path in RENDERER:
+        keys[path] = files[posixpath.join(folder, path)][:16]
+    return "globalThis.DiveAssetVersions = Object.freeze(" + js(keys) + ");\n"
+
+
+def version_startup(tree, files, rows, *, version_dashboard):
+    """Give startup scripts, stylesheets and the dashboard icon byte-derived cache keys.
 
     A fourth site must not invalidate another site's dependencies. Only
     already inventoried paths are eligible. Keep legacy edition parameters.
     """
-    for row in rows:
-        base = "sites/" + row["id"]
+    folders = [""] if version_dashboard else []
+    folders.extend("sites/" + row["id"] for row in rows)
+    for base in folders:
 
         def stamp(match, folder=base):
+            if folder and 'rel="icon"' in match["tag"]:
+                return match[0]
             source = match["path"]
             target = posixpath.normpath(posixpath.join(folder, source))
             if target not in files or "ds=" in (match["query"] or ""):
-                raise ValueError("Unexpected guide dependency")
+                raise ValueError("Unexpected startup dependency")
             join = match["query"] + "&amp;" if match["query"] else "?"
             return match["tag"] + source + join + "ds=" + files[target][:16] + '"'
 
-        name = base + "/index.html"
+        name = posixpath.join(base, "index.html")
         home = tree / name
-        html_text = GUIDE_ASSET.sub(stamp, home.read_text(encoding="utf-8"))
+        html_text = STARTUP_ASSET.sub(stamp, home.read_text(encoding="utf-8"))
         home.write_text(html_text, encoding="utf-8")
         files[name] = hashlib.sha256(home.read_bytes()).hexdigest()
 
 
-def assemble(tree):
-    """Produce an independently hostable static tree. Never consult an owner data path."""
+def assemble(tree, *, version_dashboard=True):
+    """Build a public tree. The offline bundler needs the original dashboard
+    paths for inlining. Both paths enforce identical input and manifest checks.
+    """
     review_inputs()
     rows = sites()
     copy_public(WEB, tree)
@@ -428,15 +446,32 @@ def assemble(tree):
     if (tree / "core/reference.js").exists():
         raise ValueError("Duplicate reference search")
     shutil.copyfile(ROOT / SEARCH, tree / "core/reference.js")
-    (tree / "config.js").write_text(
-        "globalThis.DiveCatalog = Object.freeze(" + js(rows) + ");\n"
-        "globalThis.DiveSiteConfig = Object.freeze({stationBar:1.01325});\n"
+    (tree / "core/config.js").write_text("module.exports = {stationBar:1.01325};\n", encoding="utf-8")
+    files = digest(tree)
+    # The browser chooses artwork and the 3D renderer after startup. Give
+    # those URLs the same keys without adding public paths to offline files.
+    runtime = runtime_keys(files) if version_dashboard else ""
+    for row in rows:
+        if row.get("family") == "grid":
+            # A grid uses the dashboard renderer but has its own base URL
+            # and site configuration. Never load the dashboard catalog here.
+            folder = "sites/" + row["id"]
+            name = folder + "/src/config.js"
+            with (tree / name).open("a", encoding="utf-8") as target:
+                target.write(runtime_keys(files, folder))
+            files[name] = hashlib.sha256((tree / name).read_bytes()).hexdigest()
+    config = tree / "config.js"
+    config.write_text(
+        "globalThis.DiveCatalog = Object.freeze("
+        + js(rows)
+        + ");\n"
+        + runtime
+        + "globalThis.DiveSiteConfig = Object.freeze({stationBar:1.01325});\n"
         "if (typeof module !== 'undefined') module.exports = globalThis.DiveSiteConfig;\n",
         encoding="utf-8",
     )
-    (tree / "core/config.js").write_text("module.exports = {stationBar:1.01325};\n", encoding="utf-8")
-    files = digest(tree)
-    version_guides(tree, files, rows)
+    files["config.js"] = hashlib.sha256(config.read_bytes()).hexdigest()
+    version_startup(tree, files, rows, version_dashboard=version_dashboard)
     (tree / "manifest.json").write_text(
         json.dumps({"format": SIGNATURE, "files": files}, indent=2) + "\n",
         encoding="utf-8",

@@ -8,6 +8,7 @@
     'basin',
     'boyle',
     'buoyancy',
+    'color-path',
     'dalton',
     'depth-band',
     'ears',
@@ -15,7 +16,10 @@
     'henry',
     'lane',
     'regulator',
+    'shell-view',
+    'sky-window',
     'temperature',
+    'trim',
   ]);
   const sources = {
     regulator: [
@@ -28,6 +32,22 @@
     ],
     dalton: ['DAN · Breathing gases', 'https://dan.org/alert-diver/article/breathing-gases/'],
     henry: ['ZH-L16 model notes', 'https://wrobell.dcmod.org/decotengu/_modules/decotengu/model.html'],
+    'sky-window': [
+      'University of Arizona · Snell’s window',
+      'https://wp.optics.arizona.edu/oscoutreach/snells-window/',
+    ],
+    'shell-view': [
+      'OpenStax · Apparent depth',
+      'https://openstax.org/books/university-physics-volume-3/pages/2-3-images-formed-by-refraction',
+    ],
+    'color-path': [
+      'NASA · Absorption in pure water (PDF)',
+      'https://oceandata.sci.gsfc.nasa.gov/files/resources/docs/technical/volivch1err1.pdf#page=3',
+    ],
+    trim: [
+      'Lautrup · Buoyancy and balance (PDF)',
+      'https://cns.gatech.edu/~predrag/GTcourses/PHYS-4421-04/lautrup/book/buoyancy.pdf',
+    ],
   };
   function index(root) {
     root.append(
@@ -53,7 +73,8 @@
       list.replaceChildren(
         ...visible.map((c) => {
           const cover = box('demo-thumbnail', icon(c.shape, 54));
-          const src = asset('demo-' + c.id + '.webp');
+          const pictures = typeof DiveLessons !== 'undefined' && DiveLessons.predictions;
+          const src = pictures && asset('demo-' + c.id + (pictures[c.id] ? '-start' : '') + '.webp');
           if (src && posters.includes(c.id)) {
             const img = el('img', { src, alt: '', loading: 'lazy', decoding: 'async' });
             img.onerror = () => img.remove();
@@ -75,8 +96,19 @@
     }
     render();
   }
-  function open(root, [id]) {
+  function open(root, [id, ...extra]) {
     const spec = experiments.get(id);
+    if (extra.length || (id && !spec)) {
+      root.append(
+        heading(
+          'Classroom',
+          'Experiment unavailable',
+          'This activity didn’t load or the link is out of date. Reload this page or choose an available experiment.',
+          link('All experiments', '#classroom', 'arrow-left'),
+        ),
+      );
+      return;
+    }
     if (!spec) {
       index(root);
       return;
@@ -163,6 +195,20 @@
     lane: ['pool', 'pool length', 'distance'],
     basin: ['reservoir', 'water level', 'shoreline'],
     'depth-band': ['depth', 'log', 'profile', 'depth band'],
+    'sky-window': ['optics', 'Snell', 'window', 'refraction', 'reflection', 'critical angle', 'horizon'],
+    'shell-view': ['optics', 'shell', 'pearl', 'apparent depth', 'refraction', 'light path'],
+    'color-path': [
+      'color',
+      'colour',
+      'absorption',
+      'wavelength',
+      'dive light',
+      'torch',
+      'red light',
+      'green light',
+      'blue light',
+    ],
+    trim: ['trim', 'balance', 'pitch', 'center of gravity', 'buoyancy', 'weight distribution', 'torque'],
   };
   for (const spec of cards)
     DS.commands.push({

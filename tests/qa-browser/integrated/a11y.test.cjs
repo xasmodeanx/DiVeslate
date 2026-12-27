@@ -1,3 +1,4 @@
+/* global DiveLessons */
 // DS-T001/004/005. Automated rules complement keyboard, touch, contrast and participant review.
 'use strict';
 const assert = require('node:assert/strict');
@@ -36,7 +37,7 @@ test('all calculators, experiments and the invalid result retain a dark palette'
   const { page } = await fixture(t, 390, 844);
   for (const [route, selector, minimum] of [
     ['tools', '.tool-card', 13],
-    ['classroom', '.demo-card', 11],
+    ['classroom', '.demo-card', 15],
   ]) {
     await page.goto(app + '#' + route);
     await page
@@ -47,6 +48,15 @@ test('all calculators, experiments and the invalid result retain a dark palette'
       .locator('main ' + selector)
       .evaluateAll((items) => [...new Set(items.map((item) => item.hash))]);
     assert.ok(paths.length >= minimum, route + ': ' + paths.length);
+    if (route === 'classroom') {
+      const expected = require('./activities.cjs').activities;
+      assert.deepEqual(
+        paths,
+        expected.map((id) => '#classroom/' + id),
+      );
+      assert.deepEqual(await page.evaluate(() => Object.keys(DiveLessons.cards)), expected);
+      assert.deepEqual(await page.evaluate(() => [...DS.experiments.experiments.keys()]), expected);
+    }
     for (const path of paths) {
       await page.goto(app + path);
       await page
@@ -122,6 +132,14 @@ for (const w of [390, 1440]) {
         await inspect('presenter');
         await page.keyboard.press('Escape');
       }
+    }
+    for (const { id, action } of require('./activities.cjs').topics) {
+      await page.goto(app + '#classroom/' + id);
+      await page.locator('main[data-path="#classroom/' + id + '"] canvas').waitFor();
+      await inspect(id + ' before answer');
+      await page.getByRole('button', { name: action, exact: true }).click();
+      await page.locator('.observation[data-revealed=true]').waitFor();
+      await inspect(id + ' after answer');
     }
     for (const site of Object.keys(require('../../original-invitations.json'))) {
       await page.goto(guide(site));

@@ -873,3 +873,140 @@ test('a confirmed instructor assignment remains visible with an unknown calendar
   assert.match(await day.getAttribute('aria-label'), /cancellation/);
   await fits(page);
 });
+
+// DS-T032/034. Rehearse each new topic in the actual projected document.
+async function interrupt(room, lesson, topic, touch) {
+  const experiment = button(lesson, 'Experiment');
+  assert.equal(await label(lesson, 'Illustration or experiment').inputValue(), topic.id);
+  const pageBefore = await lesson.locator('.slide-counter').innerText();
+  await experiment.tap();
+  const canvas = lesson.locator('.model-stage canvas');
+  await canvas.waitFor();
+  await button(lesson, topic.action).tap();
+  const title = lesson.locator('.observation h2');
+  await title.filter({ hasText: topic.result }).waitFor();
+  await canvas.scrollIntoViewIfNeeded();
+  await renderFrames(room);
+  const snapshot = () => canvas.evaluate((node) => node.toDataURL());
+  const old = await snapshot();
+  if (touch) {
+    const rect = await canvas.boundingBox();
+    const cdp = await room.context().newCDPSession(room);
+    const step = (type, x) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: x ? [{ x: rect.x + rect.width * x, y: rect.y + rect.height * 0.46 }] : [],
+      });
+    await step('touchStart', 0.62);
+    await step('touchMove', 0.53);
+    await step('touchMove', 0.29);
+    await step('touchEnd');
+    await cdp.detach();
+  } else await canvas.press('ArrowLeft');
+  await renderFrames(room);
+  assert.ok(old !== (await snapshot()), 'The projected camera did not turn for ' + topic.id);
+  assert.match(await title.innerText(), topic.result);
+  await button(lesson, 'Pause class').tap();
+  await room.keyboard.press('ArrowRight');
+  await button(lesson, 'Resume lesson').tap();
+  assert.match(await title.innerText(), topic.result);
+  assert.equal(await room.locator('a[href^="http"]').count(), 0);
+  assert.ok(
+    await room.evaluate(
+      () =>
+        !window.opener &&
+        !/PRIVATE_PROMPT_MARKER|ROSTER_PRIVATE_TEST|HISTORY_PRIVATE_TEST|Spare workshop|Studio workshop|practice-movie/.test(
+          document.documentElement.outerHTML,
+        ),
+    ),
+  );
+  if (touch) await lesson.getByRole('button', { name: /Back to (slide|cue)/ }).tap();
+  else await room.keyboard.press('Escape');
+  assert.equal(await lesson.locator('.slide-counter').innerText(), pageBefore);
+  assert.ok(await experiment.evaluate((n) => document.activeElement === n));
+  assert.equal(await lesson.locator('.observation, .model-stage canvas').count(), 0);
+}
+
+test('four activities return to slide three after a camera drag, break and interruption', async (t) => {
+  const { room, lesson } = await deckInClass(t);
+  const { topics } = require('./activities.cjs');
+  const image = () => lesson.locator('.project-material img').getAttribute('src');
+  const third = await image();
+  for (const [i, topic] of topics.entries()) {
+    await label(lesson, 'Illustration or experiment').selectOption(topic.id);
+    await button(lesson, 'Illustration').tap();
+    await lesson.locator('.project-extra img').waitFor();
+    await room.waitForFunction(() => document.querySelector('.project-extra img')?.naturalWidth > 0);
+    await room.keyboard.press('Escape');
+    assert.equal(await image(), third);
+    await interrupt(room, lesson, topic, i % 2 === 0);
+    assert.equal(await image(), third);
+    await button(lesson, 'Next slide').tap();
+    await lesson.locator('img[alt="Slide 4 of 4"]').waitFor();
+    assert.equal(await lesson.locator('.slide-counter').innerText(), 'Slide 4 of 4');
+    await button(lesson, 'Previous slide').tap();
+    await lesson.locator('img[alt="Slide 3 of 4"]').waitFor();
+  }
+  await button(lesson, 'End lesson').tap();
+  await room.getByText('Lesson ended', { exact: true }).waitFor();
+});
+
+test('four saved video questions retain their own activity and paused time after transfer', async (t) => {
+  const { topics } = require('./activities.cjs');
+  const { page, context } = await fixture(t, 390, 844, { offline: true });
+  await open(page, 'teach');
+  await button(page, 'A video clip').tap();
+  const studio = page.locator('.studio-clips');
+  await studio.locator('input[accept^="video"]').setInputFiles(join(root, 'practice-movie.webm'));
+  await page.waitForFunction(() => document.querySelector('.clip-preview video')?.duration > 9);
+  for (const [i, topic] of topics.entries()) {
+    await studio.locator('input[name=cue-time]').fill(String(i * 2 + 1));
+    await studio.locator('textarea').fill('What do you predict for example ' + (i + 1) + '?');
+    await studio.locator('select').selectOption(topic.id);
+    await button(studio, 'Add question').tap();
+  }
+  const done = page.waitForEvent('download');
+  await button(studio, 'Save private cues').tap();
+  const file = join(root, 'path-study.diveslate-cues');
+  await (await done).saveAs(file);
+  const saved = JSON.parse(require('node:fs').readFileSync(file, 'utf8'));
+  assert.equal(saved.format, 'diveslate-cues-1');
+  assert.deepEqual(
+    saved.cues.map((c) => c.demo),
+    topics.map((v) => v.id),
+  );
+  await button(studio, 'Remove question 4').tap();
+  const load = studio.locator('input[accept^=".diveslate"]');
+  saved.cues[0].demo = 'retired-topic';
+  await load.setInputFiles({
+    name: 'old.diveslate-cues',
+    mimeType: 'application/json',
+    buffer: Buffer.from(JSON.stringify(saved)),
+  });
+  await studio.getByText(/Couldn’t verify this clip/).waitFor();
+  assert.equal(await studio.locator('.clip-cue').count(), 3);
+  await load.setInputFiles(file);
+  await studio.getByText(/Loaded 4 verified/).waitFor();
+  const born = context.waitForEvent('page');
+  await button(studio, 'Open classroom tab').tap();
+  const room = await born;
+  const lesson = room.locator('dialog.lecture');
+  await lesson.waitFor();
+  await sealed(page);
+  for (const [i, topic] of topics.entries()) {
+    if (i) await button(lesson, 'Next cue').tap();
+    const time = 1 + 2 * i;
+    await room.waitForFunction((t) => document.querySelector('video')?.currentTime === t, time);
+    await interrupt(room, lesson, topic, i % 2 === 1);
+    assert.ok(
+      await room.evaluate((t) => {
+        const v = document.querySelector('video');
+        return v?.paused && v.currentTime === t;
+      }, time),
+    );
+    assert.equal(await lesson.locator('.slide-counter').innerText(), 'Cue ' + (i + 1) + ' of 4');
+  }
+  await button(lesson, 'End lesson').tap();
+  await room.locator('.class-ended h1').waitFor();
+  assert.equal(await room.locator('video, .observation').count(), 0);
+});

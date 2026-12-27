@@ -2,6 +2,7 @@
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { files } = require('../../../dist/manifest.json');
 const { app, guide, fixture, captureLink, fits, renderFrames } = require('./fixture.cjs');
 const quarry = guide('lake-4');
 
@@ -15,9 +16,21 @@ test('fourth guide has its own terrain, pressure and route, with gaps in the dep
   await p.locator('#start-plan').waitFor();
   assert.match(await p.innerText('#welcome-title'), /Practice Quarry/);
   await fits(p, '#welcome');
+  const renderers = ['vendor/OrbitControls.js', 'vendor/three.min.js'];
+  const expected = Object.fromEntries(
+    renderers.map((file) => [file, files['sites/lake-4/' + file].slice(0, 16)]),
+  );
+  assert.deepEqual(await p.evaluate(() => globalThis.DiveAssetVersions), expected);
+  assert.equal(await p.evaluate(() => typeof globalThis.DiveCatalog), 'undefined');
+  assert.equal(await p.locator('script[src*="three.min.js"]').count(), 0);
   await p.click('#walk');
   const model = p.locator('#model canvas');
   await model.waitFor();
+  for (const file of renderers)
+    assert.equal(
+      await p.locator('script[src^="' + file + '"]').evaluate((script) => script.src),
+      quarry + file + '?ds=' + expected[file],
+    );
   await renderFrames(p);
   const bytes = () => model.evaluate((node) => node.toDataURL());
   const initial = await bytes();

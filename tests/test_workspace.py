@@ -1,5 +1,6 @@
 """DS-REQ-002/003/050. Verify the real packager with invented inputs in an isolated directory."""
 
+import base64
 import gzip
 import hashlib
 import json
@@ -93,6 +94,26 @@ class OwnerTests(unittest.TestCase):
             self.assertIn(b"connect-src 'none'", content)
             self.assertNotIn(key, content)
             self.assertNotIn(secret, content)
+            head = content.split(b"</head>", 1)[0]
+            self.assertNotRegex(head, rb"<script\b|<link[^>]+stylesheet|\?ds=")
+            scripts = re.findall(
+                rb'<script data-bundled data-module="([^"]+)">(.*?)</script>', content, re.DOTALL
+            )
+            self.assertEqual(scripts[-1][0], b"ui/app.js")
+            expected = re.findall(
+                rb'<script defer src="([^"]+)"', (ROOT / "web/index.html").read_bytes()
+            )
+            self.assertEqual([name for name, _ in scripts][3:], expected)
+            self.assertEqual(
+                re.findall(rb'<style data-sheet="([^"]+)">', head),
+                re.findall(
+                    rb'<link rel="stylesheet" href="([^"]+)"', (ROOT / "web/index.html").read_bytes()
+                ),
+            )
+            self.assertEqual(
+                re.findall(rb"'sha256-([^']+)'", head),
+                [base64.b64encode(hashlib.sha256(body).digest()) for _, body in scripts],
+            )
             packet = json.loads(
                 re.search(rb'<script id="sealed" type="application/json">([^<]+)</script>', content)[1]
             )
@@ -104,6 +125,30 @@ class OwnerTests(unittest.TestCase):
         self.assertEqual(prior, self.fingerprint())
         self.assertEqual(self.document.stat().st_mode & 0o777, 0o600)
         self.assertEqual(self.key.stat().st_mode & 0o777, 0o600)
+
+    def test_incomplete_or_versioned_startup_keeps_last_export(self):
+        self.pack()
+        saved = self.fingerprint()
+        assemble = vault.build.assemble
+        for bad in [
+            b"ui/scene.js?ds=0000000000000000",
+            b"missing.js",
+            b"../outside.js",
+            b"classroom.css?ds=0000000000000000",
+            b"missing.css",
+            b"",
+        ]:
+            original = b"classroom.css" if b".css" in bad else b"ui/scene.js"
+
+            def tamper(tree, *, needle=original, value=bad, **options):
+                assemble(tree, **options)
+                home = tree / "index.html"
+                home.write_bytes(home.read_bytes().replace(needle, value))
+
+            with patch.object(vault.build, "assemble", tamper), self.assertRaises(ValueError):
+                self.pack()
+            self.assertEqual(self.fingerprint(), saved)
+        self.assertEqual(self.pack()["result"], "verified")
 
     def test_interruption_and_concurrent_writer(self):
         self.pack()

@@ -143,6 +143,8 @@ def unlock(envelope, key, phrase):
 def embed(folder, envelope):
     """Inline reviewed application assets and allow scripts by content hash. Owner bytes are inert ciphertext."""
     document = (folder / "index.html").read_text(encoding="utf-8")
+    if document != (build.WEB / "index.html").read_text(encoding="utf-8"):
+        raise ValueError("Unexpected offline startup document")
 
     def inline(path, mime):
         file = (folder / path).resolve()
@@ -179,6 +181,8 @@ def embed(folder, envelope):
     if not scripts or scripts[-1] != "ui/app.js":
         raise ValueError("Missing application entry")
     document = re.sub(r' *<script defer src="[\w./-]+\.js"></script>\n?', "", document)
+    if re.search(r"<script\b|<link\b[^>]*\bstylesheet\b", document, re.IGNORECASE):
+        raise ValueError("Unbundled offline resource")
     codes = ["globalThis.DiveArtwork=Object.freeze(" + build.js(art) + ");"]
     scripts = ["vendor/three.min.js", "vendor/OrbitControls.js", *scripts]
     for script in scripts:
@@ -257,7 +261,7 @@ def prepare(inputs, output, selected, phrase=None):
         envelope = old or protect(plain, key, phrase)
         with tempfile.TemporaryDirectory(prefix="diveslate-public-") as temp:
             tree = Path(temp).resolve()
-            build.assemble(tree)
+            build.assemble(tree, version_dashboard=False)
             document = embed(tree, envelope)
 
         def ready():

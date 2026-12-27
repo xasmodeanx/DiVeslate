@@ -127,6 +127,15 @@ def check(target, *tests):
     subprocess.run(["node", "--test", "--test-concurrency=1", *tests], cwd=target, check=True, env=env)
 
 
+def dashboard(target, files):
+    """A new catalog changes exactly its own startup URL in the dashboard."""
+    value = (target / "dist/index.html").read_bytes()
+    key = b'"config.js?ds=' + files["config.js"][:16].encode() + b'"'
+    if value.count(key) != 1:
+        raise ValueError("Catalog cache key missing or repeated")
+    return value.replace(key, b'"config.js"')
+
+
 def exercise(target, browser):
     checkout(target)
     baseline = None
@@ -139,9 +148,10 @@ def exercise(target, browser):
         files = build(target)
         if phase == "before":
             baseline = files
+            original = dashboard(target, files)
         elif phase == "with":
             changed = {k for k, v in baseline.items() if files.get(k) != v}
-            if changed != {"config.js"}:
+            if changed != {"config.js", "index.html"} or dashboard(target, files) != original:
                 raise ValueError("Another site changed")
             if not all(
                 k.startswith(f"sites/{SITE}/") or k == f"assets/{SITE}.webp"

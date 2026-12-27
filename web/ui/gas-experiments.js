@@ -209,8 +209,24 @@
         refresh();
       },
     );
+    // The question deliberately doubles a Celsius reading. Match both
+    // positions to the slider even when it is labeled in Fahrenheit.
+    const puzzle = note('Would doubling the Celsius reading double the volume?', '');
+    const baseline = foot('');
+    const compare = (c) => (DS.metric ? DS.temp(c) : c + ' °C (' + DS.temp(c) + ')');
     function refresh() {
       const out = DiveTools.bubble({ volumeL: 2, fromBar: atm, toBar: atm, fromC: 20, toC: temp });
+      puzzle.querySelector('p').textContent =
+        'With the piston free, set ' +
+        compare(20) +
+        ', then ' +
+        compare(40) +
+        '. Gas-law ratios use absolute temperature in kelvins.';
+      baseline.textContent =
+        ideal +
+        ' Both start at ' +
+        DS.temp(20) +
+        ' and 1 ATA. This low-pressure model does not describe a real cylinder fill.';
       const value = rigid ? ata(out.fixedVolumeBar / atm) : liters(out.finalL);
       pair.a(1, 0, rigid ? '1 ATA' : '2 L');
       pair.b(rigid ? 1 : out.ratio, 0, value);
@@ -244,21 +260,7 @@
         }),
       ),
     );
-    detail.append(
-      note(
-        'Would doubling the Celsius reading double the volume?',
-        'Compare 20 °C to 40 °C with the piston free. Gas-law ratios use the absolute temperature in kelvins.',
-      ),
-      box(
-        'demo-pad',
-        title,
-        equation,
-        foot(
-          ideal +
-            ' Both start at 20 °C and 1 ATA. This low-pressure model does not describe a real cylinder fill.',
-        ),
-      ),
-    );
+    detail.append(puzzle, box('demo-pad', title, equation, baseline));
     return watch(refresh);
   }
   /** A gas sample shows composition. A separate segmented instrument compares partial pressures. */

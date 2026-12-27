@@ -80,62 +80,136 @@ const DiveLessons = (() => {
         ],
       ],
     },
+    {
+      title: 'Looking into the water',
+      caption: 'Sky, depth, color and balance',
+      pages: [
+        [
+          'sky-window',
+          'Where did the horizon go?',
+          'Look up from under the surface. As you turn away from vertical, when do you lose sight of the sky?',
+        ],
+        [
+          'shell-view',
+          'Where does the line cross?',
+          'Picture a line straight up from the pearl. Extend the ray in air back into the tank. Where would the lines cross?',
+        ],
+        [
+          'color-path',
+          'Which shape loses the most light?',
+          'Light goes from lamp to target and from target to eye. Which shape will fade most? Bring the lamp closer. What changes?',
+        ],
+        [
+          'trim',
+          'Can a neutral object still tip?',
+          'The arrows show lift and weight. Which end will tip when you let go? Slide the weight to the other side and try again.',
+        ],
+      ],
+    },
   ];
+  // The discussion starts before the reveal. The same starting art and
+  // description appear in the private preview and the audience slide.
+  const predictions = Object.freeze({
+    frames: 'Seen from above, the amber platform is nearer and the blue platform is farther away.',
+    boyle: 'Two pistons hold the same volume of gas at the surface.',
+    ears: 'At rest, pressure is balanced on either side of the eardrum.',
+    henry: 'Sixteen compartments at the start of the comparison.',
+    'sky-window': 'A white line runs from the eye to the surface of a tank.',
+    'shell-view': 'The ray points up from the surface to an eye above the water.',
+    'color-path':
+      'The red triangle, green square and blue circle match the original brightness of the strips below them.',
+    trim: 'A carrier is held level. The sliding weight is toward the triangle end.',
+  });
   const cards = {
     regulator: [
       'Inside a regulator',
       'Follow the two stages',
       'The first stage reduces cylinder pressure to intermediate pressure. On an inhalation, the second stage supplies gas near the surrounding pressure. Exhaled gas leaves through a separate valve.',
+      'The first stage connects by hose to a round second stage with a mouthpiece.',
     ],
     boyle: [
       'Boyle’s law',
       'Double the pressure, halve the volume',
       'At a fixed temperature, 2 L at 1 ATA takes up 1 L at 2 ATA. The same amount of gas takes up less room.',
+      'The gas under the right piston takes up half as much room as the gas on the left.',
     ],
     dalton: [
       'Oxygen at depth',
       'One fraction, different pressures',
       'Oxygen pressure equals the oxygen fraction times absolute pressure. In a 32% oxygen mix at 3 ATA, oxygen contributes 0.96 ATA.',
+      'Colored dots mix in the chamber. Beside it, two segments of a gauge add up to the total pressure.',
     ],
     temperature: [
       'Heat and pressure',
       'Which variable can move?',
       'With a freely moving piston, warming an ideal gas at constant pressure increases volume. Lock the piston and warming it increases pressure instead.',
+      'Two gas samples held at the same volume by locked pistons.',
     ],
     henry: [
       'Dissolved nitrogen',
       'One half-time closes half the gap',
-      'A compartment that starts below a new equilibrium moves halfway there in one half-time. After two, a quarter of the original difference remains.',
+      'The compartment with the shorter half-time closes the gap faster. After one of its own half-times, half its starting gap remains. After two, a quarter remains.',
+      'Tubes with shorter half-times are closer to their target rings. The highlighted tube is halfway from its start to its ring.',
     ],
     buoyancy: [
       'Finding neutral buoyancy',
       'Lift depends on displacement',
       'The upward force equals the weight of displaced water. A flexible sealed bladder takes up less room as pressure increases.',
+      'Opposing arrows show lift and weight acting on an instrument with a flexible bladder.',
     ],
     ears: [
       'Why ears need to clear',
       'Air reaches the middle ear through a passage',
       'Equalize gently, early and often. Stop descending if you feel discomfort. Never force equalization. If your ears won’t clear, end the dive.',
+      'An open passage leads to the middle ear, behind the eardrum.',
     ],
     'depth-band': [
       'Where was the diver?',
       'Depth alone leaves many possibilities',
       'A depth sensor places the diver below the surface at a given time. Positions A and B can both match the same reading.',
+      'Two possible positions on opposite sides of a tank lie in the same horizontal layer.',
     ],
     frames: [
       'Which platform is deeper?',
       'Perspective can be misleading',
-      'Object positions stay the same when the camera moves. A horizontal reference makes the relative deck depths easier to see.',
+      'Blue platform B is deeper. Looking from above can make the nearer deck look lower. Compare both with the horizontal layer through amber deck A.',
+      'The blue deck is below the horizontal layer through the amber deck.',
     ],
     lane: [
       'Stand a pool lane upright',
       'Distance and depth differ',
       'A journey out and back covers two lengths. The endpoint is at the same level as the start. The lane is a ruler for this comparison.',
+      'A tilted pool lane and a vertical scale show the difference between length and depth.',
     ],
     basin: [
       'Half full or half deep?',
       'Compare horizontal slices',
       'Halving the water height in a cylinder leaves half the water. In a point-down cone it leaves one eighth. The cross-sectional area changes with height.',
+      'A cone is wider at the surface than at its base. The water fills the narrow end.',
+    ],
+    'sky-window': [
+      'A circle of sky',
+      'Light near the horizon',
+      'The sky ends about 49° from vertical. That gives a window about 97° across. Beyond it, a flat surface reflects light from underwater.',
+      'A bright circle marks the edge of the sky. A ray bends as it enters the water inside the circle.',
+    ],
+    'shell-view': [
+      'Where is the shell?',
+      'Trace a ray back from the eye',
+      'The dashed line crosses above the pearl. The crossing changes with the angle. Looking nearly straight down, the pearl appears about three quarters as deep.',
+      'A slanted ray bends at the surface. Its dashed line continues back to the vertical through the pearl.',
+    ],
+    'color-path': [
+      'Bring the light closer',
+      'Count both legs',
+      'The red triangle fades most. The lamp-to-target and target-to-eye distances both count. A closer lamp shortens the first part, so all three readings rise.',
+      'The red triangle is dark compared with its strip. The green square and blue circle keep more light.',
+    ],
+    trim: [
+      'Which end will tip?',
+      'The same mass in a different place',
+      'The triangle end tips down. Moving the weight shifts the center of gravity. Lift and weight are equal but start on separate lines. The carrier turns until they line up.',
+      'The triangle is lower than the square. The arrows point up and down along the same line.',
     ],
   };
   const requireValid = (ok) => {
@@ -235,6 +309,6 @@ const DiveLessons = (() => {
     );
     return { ...content, units, start: model.start, links: model.links.slice() };
   }
-  return Object.freeze({ samples, cards, selectLesson, validateDecks, inDate, target });
+  return Object.freeze({ samples, cards, predictions, selectLesson, validateDecks, inDate, target });
 })();
 if (typeof module !== 'undefined') module.exports = DiveLessons;

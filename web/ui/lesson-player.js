@@ -5,10 +5,19 @@
   const { cards, samples, selectLesson, inDate } = DiveLessons;
   const separate = document.documentElement.dataset.mode === 'presentation';
   /** Static illustrations and original discussion slides use only supplied strings and bundled artwork. */
-  function slide(id, eyebrow, title, prompt) {
-    const img = el('img', { alt: cards[id][0] + ' illustration', src: asset('demo-' + id + '.webp') });
-    const figure = box('slide-art', img);
-    img.onerror = () => figure.replaceChildren(text('Illustration unavailable', 'muted'));
+  function slide(id, eyebrow, title, prompt, answer = false) {
+    // A cached lesson definition may predate the distinction between
+    // question and answer pictures. Keep the question usable in that case.
+    const initial = !answer && DiveLessons.predictions?.[id];
+    const alt = initial || cards[id]?.[3];
+    const src =
+      DiveLessons.predictions && alt && asset('demo-' + id + (initial ? '-start' : '') + '.webp');
+    const figure = box('slide-art');
+    const unavailable = () => figure.replaceChildren(text('Illustration unavailable', 'muted'));
+    if (src) {
+      const img = el('img', { alt, onerror: unavailable, src });
+      figure.append(img);
+    } else unavailable();
     return box(
       'original-slide',
       box('slide-copy', text(eyebrow, 'eyebrow'), el('h2', {}, title), el('p', {}, prompt)),
@@ -187,7 +196,7 @@
       const [name, t, p] = cards[id];
       title.textContent = name;
       try {
-        if (mode === 'picture') extra.replaceChildren(slide(id, name, t, p));
+        if (mode === 'picture') extra.replaceChildren(slide(id, name, t, p, true));
         else dispose = DS.experiments.mount(extra, id);
       } catch {
         clearExtra();

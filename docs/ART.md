@@ -25,6 +25,10 @@ Scene: Trinidad Lake State Park, Colorado, viewed from the gently sloping shale 
 
 ## Classroom models and previews
 
+In eight activities the classroom gallery, preview and opening question show a `-start` picture. **Illustration** shows the answer. For example, both pistons start with equal volumes. In the answer, doubling the pressure halves the gas volume on the right. A separate [image description](../web/core/lessons.js) describes each state to learners listening to the slide.
+
+The four scenes for *Looking into the water* use a sky window, a pearl in a tank, an optical bench and a sealed carrier. The same [moving rays and eye](../web/ui/activities.js) appear in the first three. In [the fourth](../web/ui/trim.js), a square and triangle identify opposite ends from either side. The initial view is square to the rail so perspective cannot suggest a tilt before release. These are illustrations. The measurement labels come from the [models](MODEL.md#light-and-balance-in-class).
+
 The classroom previews in `web/assets/demo-*.webp` are original renderings of the three-dimensional models, in a paused state with the page controls and labels excluded. The shapes, material definitions and lighting live in the [scene code](../web/ui/scene.js), the [teaching kit](../web/ui/teaching-kit.js) and each experiment. They use local Three.js geometry and no third-party CAD models, source videos or student data.
 
 To review a new set, build the dashboard and point `node tools/posters.cjs /path/to/empty-folder` at an empty folder outside the checkout. Set `CHROME_BIN` to a compatible system Chrome if needed. The [renderer](../tools/posters.cjs) reads a packaged model from an intercepted local test URL, waits for a painted WebGL frame and writes a WebP to the review folder. Check each illustration against its experiment and review the inventory before replacing a public asset. Browser and GPU versions may produce slightly different pixels.

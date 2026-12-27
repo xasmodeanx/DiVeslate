@@ -191,6 +191,48 @@ test('DS-REQ-011 the lake cannot use timing labels from another route', () => {
   });
   assert.throws(() => stale.decode(trip.encode(input)), /Timed swim unavailable/);
 });
+test('DS-REQ-001 a refreshed dashboard requests the matching scripts, styles and icon', () => {
+  const source = read(path.resolve(__dirname, '../web/index.html'));
+  const served = read(path.join(dist, 'index.html'));
+  const { files } = JSON.parse(read(path.join(dist, 'manifest.json')));
+  const count = (markup) =>
+    [...markup.matchAll(/<(?:script\b|link\b[^>]+(?:stylesheet|icon))[^>]*>/gi)].length;
+  const references = [
+    ...source.matchAll(/<(?:script defer src|link rel="(?:stylesheet|icon)" href)="([^"]+)"/g),
+  ];
+  assert.equal(references.length, count(source));
+  assert.equal(references.length, count(served));
+  assert.ok(references.some(([, name]) => name === 'config.js'));
+  assert.ok(references.some(([, name]) => name === 'ui/app.js'));
+  assert.ok(references.some(([, name]) => name === 'classroom.css'));
+  assert.ok(references.some(([, name]) => name === 'assets/mark.svg'));
+  let expected = source;
+  for (const [, name] of references) {
+    assert.match(name, /^[\w/-]+\.(js|css|svg)$/);
+    assert.ok(Object.hasOwn(files, name));
+    expected = expected.replace('"' + name + '"', '"' + name + '?ds=' + files[name].slice(0, 16) + '"');
+  }
+  assert.ok(served === expected, 'Only the matching byte digest may change each startup URL');
+});
+
+test('DS-REQ-001/030 only the bundled artwork and two renderer files get runtime cache keys', () => {
+  const { files } = JSON.parse(read(path.join(dist, 'manifest.json')));
+  const context = {};
+  vm.runInNewContext(read(path.join(dist, 'config.js')), context);
+  const keys = context.DiveAssetVersions;
+  assert.ok(Object.isFrozen(keys));
+  const paths = Object.keys(files).filter((p) => p.startsWith('assets/'));
+  paths.push('vendor/three.min.js', 'vendor/OrbitControls.js');
+  assert.deepEqual(Object.keys(keys).sort(), paths.sort());
+  for (const name of paths) assert.equal(keys[name], files[name].slice(0, 16));
+  for (const id of ['boyle', 'frames']) {
+    const name = 'assets/demo-' + id;
+    assert.ok(keys[name + '-start.webp']);
+    assert.ok(keys[name + '.webp']);
+    assert.notEqual(keys[name + '-start.webp'], keys[name + '.webp']);
+  }
+});
+
 test('DS-REQ-003 all public documents use local scripts and the public manifest accounts for every byte', () => {
   const { files } = JSON.parse(read(path.join(dist, 'manifest.json')));
   const hash = require('node:crypto').createHash;

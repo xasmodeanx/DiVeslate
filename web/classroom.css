@@ -666,3 +666,147 @@
     scroll-margin-top: calc(32svh + 135px);
   }
 }
+
+.observation[data-revealed='true'] {
+  border-color: var(--aqua);
+}
+.observation p {
+  margin: 0;
+  line-height: 1.6;
+}
+.visually-hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+/* On a phone held sideways the model and hands-on controls need to
+   share the little height left above the navigation. The lesson player
+   has its own header, footer and experiment viewport. */
+@media (min-width: 568px) and (max-width: 990px) and (min-height: 320px) and (max-height: 570px) and (orientation: landscape) {
+  main[data-view='classroom']:has(.experiment-host) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.24fr) minmax(248px, 1fr);
+    align-items: start;
+    align-content: start;
+    gap: 12px;
+    padding-top: 12px;
+  }
+  .experiment-host,
+  .experiment-host .experiment {
+    display: contents;
+  }
+  .experiment-picker,
+  .experiment-host + .group {
+    grid-column: 1 / -1;
+  }
+  .experiment-picker {
+    margin-bottom: 0;
+  }
+  .experiment-picker + .heading {
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+  }
+  .experiment-picker + .heading h1 {
+    font-size: clamp(1.28rem, 3vw, 1.8rem);
+  }
+  .experiment-host .demo-main {
+    grid-row: 3;
+    grid-column: 2;
+  }
+  .experiment-host .demo-visual {
+    top: 0;
+    position: sticky;
+    grid-row: 2 / 4;
+    grid-column: 1;
+  }
+  .experiment-host .demo-main :is(button, input, select) {
+    scroll-margin-top: 12px;
+  }
+  :is(.experiment-host, .project-extra) .demo-pad {
+    padding: 14px;
+    gap: 12px;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual .scene-tools {
+    padding: 5px;
+    justify-content: center;
+  }
+  :is(.experiment-host, .project-extra) .scene-tools > .muted {
+    display: none;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual .demo-readings {
+    padding: 5px 0;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual .reading {
+    padding: 0 4px;
+    gap: 0;
+  }
+  :is(.experiment-host, .project-extra) .reading span {
+    font-size: 0.76rem;
+  }
+  :is(.experiment-host, .project-extra) .reading strong {
+    font-size: 1rem;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual {
+    --display-height: calc(100svh - 130px - env(safe-area-inset-bottom));
+    --readout-height: 0px;
+    --playback-height: 0px;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual:has(.demo-readings) {
+    --readout-height: 54px;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual .model-stage {
+    --short-stage: max(
+      135px,
+      calc(var(--display-height) - var(--readout-height) - var(--playback-height))
+    );
+    height: var(--short-stage);
+  }
+  :is(.experiment-host, .project-extra) .demo-visual .part-pin span {
+    padding: 3px 6px;
+  }
+}
+@media (min-width: 568px) and (max-width: 850px) and (min-height: 320px) and (max-height: 570px) and (orientation: landscape) {
+  :is(.experiment-host, .project-extra) .demo-visual:has(.with-transport > .button) {
+    --playback-height: 51px;
+  }
+  :is(.experiment-host, .project-extra) .with-transport:has(.stage-transport) {
+    gap: 2px;
+  }
+  :is(.experiment-host, .project-extra) .with-transport:has(.stage-transport) .actions {
+    gap: 2px;
+  }
+  :is(.experiment-host, .project-extra) .with-transport:has(.stage-transport) .icon-button {
+    width: 38px;
+    min-width: 38px;
+  }
+  :is(.experiment-host, .project-extra) .with-transport .stage-transport {
+    justify-content: center;
+    width: 40px;
+    min-height: 40px;
+    padding: 0;
+    color: #eaf5fa;
+    border: 1px solid var(--edge);
+    background: #142838;
+    border-radius: 11px;
+  }
+  :is(.experiment-host, .project-extra) .with-transport .stage-transport span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+@media (min-width: 568px) and (max-width: 670px) and (min-height: 320px) and (max-height: 570px) and (orientation: landscape) {
+  :is(.experiment-host, .project-extra) .demo-visual:has(.reading:nth-child(3)) .reading strong {
+    font-size: 0.86rem;
+  }
+  :is(.experiment-host, .project-extra) .demo-visual:has(.reading:nth-child(3)) .reading span {
+    line-height: 1.1;
+    letter-spacing: -0.015em;
+  }
+}
