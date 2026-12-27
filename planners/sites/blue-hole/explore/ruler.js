@@ -22,11 +22,28 @@ function createSpringRuler(world, ui) {
     for (const [k,v] of Object.entries(attrs)) element.setAttribute(k,v);
     tape.append(element);
   }
-  function draw() {
+  // Retain the projected endpoints for the optional scale. Moving the
+  // keyboard cursor should never require drawing the rock again.
+  const endpoints=[];
+  function covers(mark,width,height) {
+    if(!active)return false;
+    const over=(u,v,r)=>u+r>=mark.x && u-r<=mark.x+mark.w && v+r>=mark.y && v-r<=mark.y+mark.h;
+    return ((!pointer.hidden || start?.[3]) && over(x*width,y*height,14)) ||
+      endpoints.some(p=>over(p.x,p.y,9));
+  }
+  function draw(layoutFollows=false) {
     tape.replaceChildren();
-    if (!active) return;
+    endpoints.length=0;
+    if (!active) {
+      if(!layoutFollows)world.updateDepthMarks?.();
+      return;
+    }
     pointer.style.left=(x*100)+'%'; pointer.style.top=(y*100)+'%';
-    function dot(p) { if (p.visible) stroke('circle',{cx:p.x,cy:p.y,r:5}); }
+    function dot(p) {
+      if (!p.visible)return;
+      endpoints.push(p);
+      stroke('circle',{cx:p.x,cy:p.y,r:5});
+    }
     for (const a of shots) {
       const p=world.project(a.from), q=world.project(a.to);
       if (p.visible && q.visible)
@@ -37,10 +54,12 @@ function createSpringRuler(world, ui) {
     const leg=shots.at(-1);
     const result=message || (first ? point(first)+' · Pick the other end' :
       leg ? 'Leg '+leg.num+' · '+length(leg.from.distanceTo(leg.to))+' · '+bearing(leg.from,leg.to) :
-      world.hull.visible && !world.joins ? moreRock : 'Measure from gold rock · Estimates only');
+      world.hull.visible && !world.joins ? moreRock :
+      world.hull.visible ? 'Pick unstriped gold rock · Estimates only' : 'Pick gold rock · Estimates only');
     if(gauge.textContent!==result) gauge.textContent=result;
     show('spans',!!shots.length);
     show('restart-measure',!!shots.length||!!first);
+    if(!layoutFollows)world.updateDepthMarks?.();
   }
   function mark() {
     const {width,height} = canvas.getBoundingClientRect();
@@ -64,13 +83,17 @@ function createSpringRuler(world, ui) {
     draw();
   }
   function key(e) {
-    if (!active || e.shiftKey || e.ctrlKey || e.altKey || e.metaKey) return false;
-    if(e.key==='Enter'||e.key===' '||e.key.startsWith('Arrow'))show('measure-cursor',true);
+    if (!active || e.defaultPrevented || e.isComposing || e.ctrlKey || e.altKey || e.metaKey) return false;
+    const step = DiveCamera.rulerStep(e);
+    if (e.shiftKey && !step) return false;
+    if (!step && e.key!=='Enter' && e.key!==' ') return false;
+    start=null;
+    show('measure-cursor',true);
     if (e.key==='Enter'||e.key===' ') mark();
-    else if(e.key.startsWith('Arrow')) {
+    else if(step) {
       const {clamp}=T.MathUtils;
-      x=clamp(x+(e.key==='ArrowRight'?1:e.key==='ArrowLeft'?-1:0)*.022,.01,.99);
-      y=clamp(y+(e.key==='ArrowDown'?1:e.key==='ArrowUp'?-1:0)*.022,.01,.99);
+      x=clamp(x+step.x/canvas.clientWidth,.01,.99);
+      y=clamp(y+step.y/canvas.clientHeight,.01,.99);
       draw();
     } else return false;
     e.preventDefault();
@@ -94,19 +117,27 @@ function createSpringRuler(world, ui) {
     if (active) canvas.focus({preventScroll:true});
   }
   function reset(){ if(active) toggle(false); }
+  function cancelPick() {
+    const held=start?.[3];
+    start=null;
+    if(held)world.updateDepthMarks?.();
+  }
   // A drag, a pinch or a canceled gesture is never a mark.
   canvas.addEventListener('pointerdown',e=>{
     if(!active)return;
+    const held=!pointer.hidden || !!start?.[3];
     show('measure-cursor',false);
-    start=e.isPrimary && e.button===0 ? [e.pointerId,e.clientX,e.clientY] : null;
+    start=e.isPrimary && e.button===0 ? [e.pointerId,e.clientX,e.clientY,held] : null;
+    if(!start && held)world.updateDepthMarks?.();
   },true);
-  canvas.addEventListener('pointercancel',()=>{start=null;},true);
+  canvas.addEventListener('pointercancel',cancelPick,true);
   canvas.addEventListener('pointermove',e=>{
-    if (start && Math.hypot(start[1]-e.clientX,start[2]-e.clientY)>7) start=null;
+    if (start && Math.hypot(start[1]-e.clientX,start[2]-e.clientY)>7) cancelPick();
   },true);
   canvas.addEventListener('pointerup',e=>{
-    const p=start;start=null;
-    if(!active||p?.[0]!==e.pointerId||Math.hypot(p[1]-e.clientX,p[2]-e.clientY)>7) return;
+    const p=start;
+    if(!active||p?.[0]!==e.pointerId||Math.hypot(p[1]-e.clientX,p[2]-e.clientY)>7) return cancelPick();
+    start=null;
     const rect=canvas.getBoundingClientRect();
     x=(e.clientX-rect.left)/rect.width; y=(e.clientY-rect.top)/rect.height; mark();
   },true);
@@ -114,12 +145,13 @@ function createSpringRuler(world, ui) {
   $('restart-measure').onclick=()=>{clear();canvas.focus({preventScroll:true});};
   $('spans').onclick=()=>{
     const box=modal('Measured legs');
-    el('p','Straight spans between model points include slope. Bearings run from the first point to the second and use estimated north. Neither a span through rock nor a gap indicates a route. Measure keeps the last 24 spans. Done, Start over and changes to Cutaway, Water or Estimated fill clear them.',box,'fine');
+    el('p','Straight spans between model points include slope. For each leg, kick estimates round up to whole cycles. Bearings run from the first point to the second and use estimated north. Neither a span through rock nor a gap indicates a route. Measure keeps the last 24 spans. Done, Start over and changes to Cutaway, Water or Estimated fill clear them.',box,'fine');
     const unit=metric()?1:.3048;
     const field=el('label','Distance per kick cycle ('+(metric()?'m':'ft')+')',box);
     const input=el('input','',field);
     input.inputMode='decimal';input.value=String(+(cycle/unit).toFixed(3));
     const legs=el('div','',box);
+    legs.id='leg-details';
     function list() {
       legs.replaceChildren();
       const valid=Number.isFinite(cycle)&&cycle>0&&cycle<20;
@@ -144,5 +176,6 @@ function createSpringRuler(world, ui) {
     x=y=.5; cycle=.75;
     pointer.style.left=pointer.style.top='50%';
   }
-  return {draw,clear,reset,fresh,key,get active(){return active;}};
+  return {draw,clear,reset,fresh,key,cancelPick,covers,get active(){return active;}};
 }
+createSpringRuler.mapControls = 1;

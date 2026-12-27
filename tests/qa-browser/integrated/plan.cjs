@@ -6,7 +6,7 @@ const dock = (site) => 'Practice dock · ' + site;
 const planText = async (p) => (await p.locator('#itinerary').innerText()).split('\n').filter(Boolean);
 const gear = (page, name) => page.locator('[data-gear="' + name + '"]').first();
 const fromOriginal = (site) => require('../../original-invitations.json')[site].at(-1);
-async function prepare(p, site, { plain = false, invited = false } = {}) {
+async function prepare(p, site, { plain = false, invited = false, sender = '' } = {}) {
   await p.goto(guide(site) + (invited ? fromOriginal(site) : ''));
   await p.locator(invited ? '#arrival' : '#start-plan').waitFor();
   if (plain || invited) {
@@ -20,6 +20,11 @@ async function prepare(p, site, { plain = false, invited = false } = {}) {
   await p.fill('#date', '2027-09-14');
   await p.fill('#time', '08:30');
   await p.fill('#meet', dock(site));
+  if (sender) {
+    await p.check('#personalize');
+    await p.fill('#host', sender);
+    await p.fill('#message', 'Meet at the practice dock before the briefing.');
+  }
   await p.click('#step-next');
   const confirmation = p.waitForEvent('dialog').then(async (dialog) => {
     const label = dialog.message();

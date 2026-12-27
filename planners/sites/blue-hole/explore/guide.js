@@ -13,6 +13,10 @@ const DiveGuide = (() => {
     function refreshMap() {
       repaint?.();
     }
+    // A direct invitation can create the plan before the deferred model runs.
+    // Only the current plan may receive the later drawing and its estimate key.
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', refreshMap, {once:true});
     function link(parent, title, url, inline = false) {
       Object.assign(el('a', inline ? title : title + ' ↗', parent), {
         href: url,
@@ -120,7 +124,12 @@ const DiveGuide = (() => {
         'The last step meets a concrete landing that extends to both sides of the stairs. On our visit we stood about waist-deep there to finish gearing up and check each other.');
       el('p', 'At the gap in the east wall, divers used the concrete slab for giant strides and back rolls. Check with the site about entry options today. Below the stair landing, the rock projects into the spring in a V. Its top is reported near 12 ft (3.7 m). The map pin marks a lower point on that rock. Farther out, look for the training platforms. In fresh water, the shallower frame under the red floats hangs at about 20 ft (6.1 m). The deeper one under the white floats hangs at about 25 ft (7.6 m).', landmarks);
       const chart = el('div', '', landmarks, 'atlas');
-      repaint = globalThis.SpringAtlas?.plan(chart, e.goal);
+      let paintChart;
+      repaint = () => {
+        if (paintChart) paintChart();
+        else paintChart = globalThis.SpringAtlas?.plan(chart, e.goal);
+      };
+      repaint();
       const team = chapter('Buddy check', 'Before we get wet',
         'Dive with a qualified buddy. Review the entry, exit, equipment, signals and emergency plan together. Anyone can call the dive.');
       el('p', site.safety, team);

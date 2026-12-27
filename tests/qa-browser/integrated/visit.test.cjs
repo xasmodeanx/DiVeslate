@@ -111,6 +111,9 @@ for (const [site, names] of Object.entries(markers)) {
         const first = await line.innerText();
         const focus = () => page.evaluate(() => document.activeElement.id);
         assert.equal(await focus(), 'advance');
+        assert.equal(await page.locator('#vista canvas[tabindex="-1"]').count(), 1);
+        assert.equal(await page.locator('#map canvas[tabindex="0"]').count(), 0);
+        assert.equal(await page.isVisible('#map-actions'), false);
         await page.click('#advance');
         await page.waitForFunction(
           (value) => document.querySelector('#speech').innerText !== value,
@@ -123,7 +126,9 @@ for (const [site, names] of Object.entries(markers)) {
         );
         await page.click('#exit-beat');
         await page.locator('#cinema').waitFor({ state: 'hidden' });
-        await page.locator('#map canvas').first().waitFor();
+        await page.locator('#map canvas[tabindex="0"]').waitFor();
+        assert.equal(await page.locator('#vista canvas').count(), 0);
+        assert.equal(await page.locator('#map-actions').count(), 1);
         await page.waitForFunction(
           () =>
             document.body.dataset.mode === 'explore' && document.querySelector('#gauge').innerText.trim(),

@@ -21,6 +21,32 @@ Target a desktop (1440 × 900), a phone (390 × 844) with touch, a narrow phone 
 | S5, S6 · DS-T060 through DS-T072 | Compare the same validated inputs in the UI and calculation module. Enter incomplete values and change conditions. Rotate data in two axes and try touch and keyboard. | Consistent units, precision, pressure and assumptions. Invalid input removes stale output. No technical or travel clearance. |
 | S8 · DS-T004 through DS-T006, DS-T020 through DS-T023 | Exercise deep links, menu, search, skip link, back, zoom and tab order across each route. Confirm phone controls reach the same actions. | Every control resolves a task. Focus is usable. No loss of controls or accidental horizontal page scrolling. |
 
+## Map controls
+
+For S1, S2 and S8, compare a fresh and invited visit at each original site. On a narrow portrait and short landscape screen, find two named features and the way back without dragging. On desktop try the same actions with keys alone. Record the heading and a pair of screen positions before and after a turn and its inverse. Resize while inspecting a landmark, then restore that subject. Compare layers, uncertainty, water level, ruler points and outing details. Confirm obstructions move the labels clear of controls.
+
+Switch between free exploration, a guided stop, measurement and swimming during a movement. Close the front control first. Ensure focus and ownership of keys follow the active task. Try browser shortcuts, lost graphics, missing scripts, delayed requests and a warm reload across editions. Recheck classroom controls and a fourth site.
+
+Try a previous guide with the new renderer as well as a new guide with the previous renderer. At each lake, compare a single press of each zoom button against one keyboard step. Watch for a second action or an uncaught error. At the spring, a guide that would attach an incompatible ruler must leave the text and outing available.
+
+With motion enabled, interrupt a landmark or depth transition with an arrow key. Wait for the original movement to end. Check the camera heading, then restore the requested destination. On the whole lake try both a long press and a right click. Only the local shore model offers measurements.
+
+At each lake set Measure to feet and the draft to metres. Compare the last point with the new limit, first canceling the edit, then accepting it. Repeat with the units reversed. Check the original invitation, total duration and swim timing separately. Change the kick cycle and course correction. Open another invitation to a different meeting at the same site in the same tab. Cancel once and verify the original meeting, draft and measurements survive. Accept it and check the new meeting. Confirm the next guest starts with a blank ruler, default settings and no inherited depth offer, including in Pro.
+
+Repeat the handoff after graphics loss with Measure still active. Try it with the cursor showing and again from Measured legs. No lines, points or bearings should remain over a still picture or appear in the next visit. Inspect the hidden gauge text too. Test a prior app with the new ruler. The optional ruler should be unavailable when the app cannot retire a point.
+
+Try a point inside the transfer range followed by one outside it. The previous action must disappear. Compare values on either side of 1 and 60 ft before rounding. Confirm the map explains an unavailable transfer and Plan keeps its earlier values.
+
+In each invited guide open Pro. With text enlarged check the site and location, QR code, received date, settings and full tab names. Include 320, 420, 421, 950, 951 and 960 px. Look for objects covering each other even on a page with no horizontal scrollbar.
+
+Choose a spring landmark before the model loads, then change your mind. Compare the chapter, the view and the Restore label after loading. Lose graphics while looking at a list of legs. Check that the list closes, retry is reachable and the old measurements stay gone. Lose graphics with an unrelated dialog open and check that it stays open.
+
+At each lake, zoom to a lone point and start over. Confirm that Restore no longer offers that point. Repeat with completed legs and Done. Keep those legs until removal, a change to the model or a new visit. At Blue Hole Done ends the measurement and clears its legs. Set the cycle length for just over seven cycles. Check the stated rounding. The spring estimates eight and the lakes estimate seven.
+
+Repeat at 100%, 112.5%, 125%, 150% and 200% text. Include Blue Hole Convention Center in the grounds view. Inspect the warning, model, compass, pivot, heading and each button while turning and after a resize. With Measure and Move open, tap the reading, each Cutaway depth label and each visible warning in turn. Move should close with the same ruler marks and readout. Then try a visible point on the map. Scroll beside the map. Check the focused control after Escape. Open the guide and the layer controls. Return to the usual text size with Move open and repeat. Increase text size from 100% to 112.5% during a tour and Free swim. Return to the map and open Move. Check the layout before changing size again.
+
+At 320 × 568 select Blue Hole Cutaway, the side view and Measure. At 200% text expect **0 ft, ≈30 ft and ≈60 ft** in order. In metric expect **0 m, ≈10 m and ≈20 m**. The last two marks change height because the marks in metres represent different depths. Switch both ways and change text size without resizing the map. Check each complete reading and tick against both edges and every visible control. Move the view until a control or warning takes precedence. Hidden marks must leave the underlying target available. Restore, turn off Measure and locate each visible pin. Check the dots too. Use the keyboard to move the cursor across the second depth. Mark the rock, move the cursor clear and pan. The point must stay visible until cleared. Turn the phone to a short landscape view while still measuring. Find Done and the map without moving a control over the rock. Try a 400 px height then 401 px, checking the text size remains unchanged. After a tilt check Restore before and after the confirmation. On a real phone, find the first instruction and explain whether the last visible mark sets a maximum depth.
+
 ## Profile and route review
 
 Use invented data. Keep the phone in portrait and repeat at desktop width with a keyboard. Keep the review separate from a real dive or route decision.

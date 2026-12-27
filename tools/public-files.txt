@@ -8,6 +8,7 @@ planners/families/grid/src/field.js
 planners/families/grid/src/grid.js
 planners/families/lake/src/briefing-lake.js
 planners/families/lake/src/guide.js
+planners/families/lake/src/world.js
 planners/shared/assets/bubbles.webp
 planners/shared/assets/buddies.webp
 planners/shared/assets/divers.webp
@@ -114,7 +115,6 @@ planners/sites/juniper/src/scenery.js
 planners/sites/juniper/src/shore.js
 planners/sites/juniper/src/site.js
 planners/sites/juniper/src/terrain.js
-planners/sites/juniper/src/world.js
 planners/sites/juniper/src/wreck.js
 planners/sites/trinidad/assets/field.svg
 planners/sites/trinidad/assets/lake.svg
@@ -152,10 +152,10 @@ planners/sites/trinidad/src/site.js
 planners/sites/trinidad/src/snag.js
 planners/sites/trinidad/src/terrain.js
 planners/sites/trinidad/src/trinidad.js
-planners/sites/trinidad/src/world.js
 planners/sites/trinidad/whole-lake.css
 planners/templates/lake-flag.js
 planners/templates/organizer.html
+planners/templates/site-file.js
 web/assets/blue-hole.webp
 web/assets/demo-basin.webp
 web/assets/demo-boyle-start.webp
@@ -185,6 +185,7 @@ web/assets/juniper.webp
 web/assets/mark.svg
 web/assets/trinidad.webp
 web/classroom.css
+web/core/camera.js
 web/core/classes.js
 web/core/display.js
 web/core/history.js
@@ -203,6 +204,7 @@ web/fonts/space-grotesk.woff2
 web/index.html
 web/lab.css
 web/lecture.css
+web/map-controls.css
 web/owner.css
 web/plot.css
 web/reference.css
@@ -228,6 +230,7 @@ web/ui/gas-experiments.js
 web/ui/glyphs.js
 web/ui/lab.js
 web/ui/lesson-player.js
+web/ui/map-controls.js
 web/ui/model-view.js
 web/ui/owner.js
 web/ui/pool-models.js

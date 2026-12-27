@@ -11,7 +11,7 @@
   --ember: #c4451b;
   --shadow: 0 5px 24px #092e3c24;
   font:
-    16px/1.45 Lato,
+    100%/1.45 Lato,
     'Segoe UI',
     system-ui,
     sans-serif;
@@ -4289,6 +4289,66 @@ header .tools { gap: .15rem; }
   #site-header .tools { gap: 0; }
   #site-header #received { max-width: 3.6rem; }
 }
+/* Keep the site and place legible alongside the invitation and QR. */
+#site-header { container: mast / inline-size; }
+#site-header .brand {
+  min-width: 0;
+  justify-content: flex-start;
+}
+#site-header .brand > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+#site-header .brand small {
+  white-space: normal;
+  text-wrap: balance;
+}
+@media (max-width: 420px) {
+  #site-header .masthead { gap: 4px; }
+  #site-header:has(#received:not([hidden])) .brand small {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  #site-header #received { max-width: min(5.3rem, 23vw); }
+  #site-header nav button { padding-inline: 2px; }
+}
+@media (max-width: 330px) {
+  #site-header .brand { gap: 3px; }
+  #site-header #received { max-width: min(3.6rem, 23vw); }
+}
+@media (min-width: 421px) and (max-width: 630px) {
+  #site-header:has(#received:not([hidden])) #received { max-width: min(28vw, 9rem); }
+}
+@media (min-width: 951px) and (max-width: 1150px) {
+  #site-header #received { max-width: 17vw; }
+  #site-header .brand { gap: .4rem; }
+  #site-header .brand img { width: 32px; }
+}
+/* The three tabs need another line sooner with larger text. */
+@media (min-width: 951px) {
+  @container mast (max-width: 45rem) {
+    #site-header nav { grid-column: 1/-1; grid-row: 2; }
+    #site-header nav button { flex: 1; }
+  }
+}
+@container mast (max-width: 18rem) {
+  #site-header nav { flex-wrap: wrap; gap: .15rem; }
+  #site-header nav button { flex: 1 1 auto; }
+  #site-header:has(#received:not([hidden])) .brand > span { font-size: .8rem; }
+  #site-header:has(#received:not([hidden])) .brand small { font-size: .55rem; letter-spacing: 0; text-transform: none; }
+  #site-header .brand { gap: 3px; }
+  #site-header .brand img { width: 23px; }
+  #site-header .masthead { gap: 4px; }
+}
+@container mast (max-width: 14rem) {
+  #site-header:has(#received:not([hidden])) #received { max-width: none; grid-column: 1/-1; grid-row: 2; }
+  #site-header:has(#received:not([hidden])) nav { grid-row: 3; }
+}
+#pro-actions { container: proposal / inline-size; }
+@container proposal (max-width: 18rem) {
+  #pro-actions .pro-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 #proof {
   display: flex; align-items: center; justify-content: space-between; gap: .25rem;
   position: sticky; top: 0; z-index: 2; padding: .45rem 0; background: var(--paper);
@@ -4319,8 +4379,8 @@ header .tools { gap: .15rem; }
 #plan > .work-title { margin-bottom: 1rem; flex-wrap: wrap; }
 #step-title { margin: .3rem 0; font-size: 1.45rem; }
 #step-count { color: var(--quiet); }
-.step-switch { display: flex; background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; padding: .15rem; }
-.step-switch button { background: transparent; padding: .6rem .85rem; color: var(--ink); min-height: 44px; }
+.step-switch { display: flex; flex-wrap: wrap; max-width: 100%; background: var(--paper); border: 1px solid var(--line); border-radius: .85rem; padding: .15rem; }
+.step-switch button { flex: auto; overflow-wrap: normal; background: transparent; padding: .6rem .85rem; color: var(--ink); min-height: 44px; }
 .step-switch [aria-pressed=true] { background: var(--sea); color: var(--paper); }
 #plan label.missing::before { content: '*'; font-weight: 900; color: #c32739; margin-right: .27rem; }
 [data-theme=night] #plan label.missing::before { color: #ff929c; }

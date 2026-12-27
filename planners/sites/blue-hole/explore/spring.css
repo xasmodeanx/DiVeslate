@@ -67,6 +67,12 @@ body.unlocked #welcome #walk:not([hidden]),body.unlocked #explore #next {display
 #viewer #pins button.below:after{top:auto;bottom:100%}
 #viewer .top-left {right:auto;gap:.38rem;pointer-events:none}
 #viewer .top-left button{pointer-events:auto}
+@media(max-width:480px) {
+  /* Keep View section clear of Layers when larger type needs two lines. */
+  #viewer .top-left {right:calc(var(--view-inset) + 52px);gap:4px;flex-wrap:nowrap}
+  #viewer .top-left #overview, #viewer .top-left #cut {flex:none}
+  body.unlocked #viewer .top-left :is(#cut,#angle) {padding:0 min(.48rem,2.45vw);line-height:1.04;white-space:normal}
+}
 #viewer :is(#cut,#angle,#night) {
   font-size:.9rem;
   font-weight:750;

@@ -6,6 +6,7 @@ Use [the clean checkout and Chrome setup](../../docs/REVIEW.md#chrome) and [the 
 | --- | --- |
 | [dashboard](integrated/dashboard.test.cjs) | Search, keyboard, orientation, sharing and separation from private data |
 | [visit](integrated/visit.test.cjs) | Tour, terrain, touch, landmarks, plan and missing WebGL |
+| [camera](integrated/camera.test.cjs) | Direct invited Explore, projected landmarks, touch controls, ruler ownership and graphics recovery |
 | [outing](integrated/outing.test.cjs) | Three sites, previews, independent recipients, cancellation, units and late work |
 | [briefing](integrated/briefing.test.cjs) | Plan sources, timing, word recovery, both phases, missing scripts, visits and edits |
 | [tools](integrated/tools.test.cjs) | Calculator forms against programmatic results, input changes and schedule previews |

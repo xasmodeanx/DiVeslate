@@ -13,20 +13,29 @@ function createSpringExperience(ui) {
   // BH-008, BH-016. The app and the invitation run before the deferred
   // map scripts. A retry can fetch a failed part without erasing the visit.
   const modules=all('script[defer]').map(tag=>{
-    let failed=false;
+    let failed=false, initial=true;
     const listen=node=>new Promise(resolve=>{
-      node.onload=()=>resolve(true);
-      node.onerror=()=>{failed=true;resolve(false);};
+      const unavailable=()=>{failed=true;resolve(false);};
+      node.onload=()=>{
+        // A previous renderer can return HTTP 200 across a release change.
+        // Keep it retryable just like a lost response.
+        if(tag.hasAttribute('data-map-renderer') && globalThis.SpringScene?.mapControls!==1) unavailable();
+        else resolve(true);
+      };
+      node.onerror=unavailable;
     });
     let result=listen(tag);
     return ()=>{
-      if(failed){
+      if(!initial && failed){
         failed=false;
         const retry=document.createElement('script');
-        retry.src=tag.src;
+        const url=new URL(tag.src);
+        if(url.protocol!=='file:')url.searchParams.set('retry',String(sceneRequest));
+        retry.src=url.href;
         result=listen(retry);
         document.head.append(retry);
       }
+      initial=false;
       return result;
     };
   });
@@ -160,8 +169,6 @@ function createSpringExperience(ui) {
   }
   click('overview',overview);
   click('north',()=>world?.groundsKey?world.grounds():world?.above(true));
-  click('closer',()=>world?.move(0,0,.8));
-  click('farther',()=>world?.move(0,0,1.25));
   click('cut',()=>world?.section(!world.cut));
   click('angle',()=>{ if ($('angle').dataset.side==='1') world?.above(); else world?.side(); });
   function guideEntry(button, symbol, name, description) {
@@ -178,6 +185,7 @@ function createSpringExperience(ui) {
     show('back',false); show('story',false); show('places',true);
     document.querySelector('.hero').hidden=false;
     selected=-1;
+    pendingFrame=false;
     pins.forEach(pin=>pin.classList.remove('active'));
     world?.draw();
     top();
@@ -196,6 +204,24 @@ function createSpringExperience(ui) {
       world.canvas.focus({preventScroll:true});
     };
     for(const id of ['grounds-guide','grounds-map'])if($(id))$(id).onclick=openGrounds;
+  }
+  let pendingFrame=false;
+  function frameChapter(index) {
+    pendingFrame=false;
+    if (world && index<places.length) {
+      if (['entry','east','lip'].includes(names[index]) && !$('fill').checked) $('fill').click();
+      SpringPlaces.visit(world,names[index]);
+    } else world?.draw();
+  }
+  // Keep a chapter chosen before the model was ready. Return to Explore
+  // before framing it if the visitor opened Plan in the meantime.
+  function showPending() {
+    if(!pendingFrame || !world || welcomeOpen() || document.body.dataset.mode!=='explore')return;
+    // A model loaded behind Plan still needs its first visible dimensions.
+    // Establish its overview before aiming at the requested landmark.
+    world.resize();
+    if(selected>=0 && !waiting)frameChapter(selected);
+    pendingFrame=false;
   }
   function chapter(index) {
     cancelWaiting();
@@ -223,10 +249,7 @@ function createSpringExperience(ui) {
     $('previous').disabled=index===0;
     $('next').textContent=index===catalog.length-1?'Back to guide':'Next ›';
     pins.forEach((p,j)=>p.classList.toggle('active',j===index));
-    if (world && index<places.length) {
-      if (['entry','east','lip'].includes(names[index]) && !$('fill').checked) $('fill').click();
-      SpringPlaces.visit(world,names[index]);
-    } else world?.draw();
+    frameChapter(index);
     bindAction(item,index);
     drawer(true); top();guideFocus($('guide-heading'));
   }
@@ -262,7 +285,7 @@ function createSpringExperience(ui) {
     pin.onclick=()=>chapter(i);
   });
   click('scout',()=>chapter(places.indexOf(red)));
-  function update({project,heading,width,height,cut,plan,focus,reserved,viewing,groundsKey}) {
+  function update({project,heading,width,height,cut,plan,focus,reserved,viewing,groundsKey,depthMarks=[]}) {
     if (!world || !height || !width) return;
     $('north').title=groundsKey?'Show grounds north up':'Show approximate north up';
     $('needle').style.transform='rotate('+(-heading)+'deg)';
@@ -271,37 +294,53 @@ function createSpringExperience(ui) {
     $('angle').setAttribute('aria-label',label==='View section'?'View section from rim to floor':label);
     $('angle').dataset.side=plan==='side'?'1':'0';
     const full=$('fill').checked;
-    $('relief-key').textContent=groundsKey?'Illustrated grounds':full?'Stripes mark estimates':'Gaps show missing data';
+    const flow=$('viewer').classList.contains('map-flow');
+    const key=groundsKey?'Illustrated grounds':full?'Stripes mark estimates':'Gaps show missing data';
+    const caption=key+' · Facing '+DiveCamera.direction(heading)+($('measure').hidden?' · Ruler unavailable':'');
+    $('relief-key').textContent=caption;
     // The chart and its spoken cue use the controller’s current subject.
     // The chapter stays open for reading when the camera recenters.
     const current=names.indexOf(viewing);
     pins.forEach((pin,i)=>pin.classList.toggle('active',i===current));
-    // A short, wide view leaves the bend beside the notes at the top.
-    // Reserve their actual footprint instead of excluding the whole row.
-    const lineView=(viewing==='line' || viewing==='slab') && plan==='landmark' && !cut && width>=530;
-    if(lineView) {
-      const area=world.canvas.getBoundingClientRect();
-      for(const id of ['scene-notes','angle','night','layers','closer','farther']){
-        const {left,top,width:w,height:h}=$(id).getBoundingClientRect();
-        if(w&&h)reserved.push({x:left-area.left,y:top-area.top,w,h});
-      }
+    if (!$('stage').classList.contains('measuring')) {
+      const name=groundsKey && plan==='grounds' && flow
+        ? $('grounds-view')?.selectedOptions[0]?.textContent : '';
+      $('gauge').textContent=name?name+' · '+caption:caption;
     }
-    SpringPlaces.arrange(world,pins,{width,height,project,cut,plan,reserved},{
-      enabled:!groundsKey && $('labels').checked,fill:full,metric:CoveSettings.metric(),
-      top:lineView?35:$('scene-notes').offsetTop+$('scene-notes').offsetHeight+4,
-      bottom:height<350?52:cut?148:115,active:current
-    });
-    const caption=groundsKey?'Illustrated grounds · ≈'+(Math.round(heading)%360)+'°':!full?'Gaps show missing data':cut?'Stripes mark estimates':'Stripes mark estimates · ≈'+(Math.round(heading)%360)+'°';
-    if (!$('stage').classList.contains('measuring')) $('gauge').textContent=caption;
     $('gauge').title='Visual use only. North and dimensions are approximate.';
     const moving=!groundsKey && (cut||plan==='side'||plan==='manual'||plan==='landmark');
     show('focus-tools',moving);
+    // A short, wide view leaves the bend beside the notes at the top.
+    // Reserve their actual footprint instead of excluding the whole row.
+    const lineView=(viewing==='line' || viewing==='slab') && plan==='landmark' && !cut && width>=530;
+    const area=world.canvas.getBoundingClientRect();
+    const tools='#stage .controls > button,#map-actions,#ocean,#gauge,#scene-notes span,.map-flow #turn-center,#move-cue';
+    for(const node of document.querySelectorAll(tools)){
+      const r=node.getBoundingClientRect();
+      if(!r.width || !r.height || getComputedStyle(node).visibility==='hidden')continue;
+      reserved.push({x:r.left-area.left,y:r.top-area.top,w:r.width,h:r.height});
+    }
+    // Depth marks yield to controls, warnings and the chosen place.
+    // Other pins fit around the full width of each mark.
+    const clashes=(a,b)=>a.x<b.x+b.w+2 && a.x+a.w+2>b.x && a.y<b.y+b.h+2 && a.y+a.h+2>b.y;
+    const marks=depthMarks.filter(mark=>{
+      const covered=reserved.some(box=>clashes(mark,box));
+      mark.covered=covered;
+      return !covered;
+    });
+    const placed=SpringPlaces.arrange(world,pins,{width,height,project,cut,plan,reserved,depthMarks:marks},{
+      enabled:!groundsKey && $('labels').checked,fill:full,metric:CoveSettings.metric(),
+      top:flow?4:lineView?35:$('scene-notes').offsetTop+$('scene-notes').offsetHeight+4,
+      bottom:flow?12:height<350?52:cut?148:115,active:current
+    });
+    for(const mark of marks)
+      mark.covered=placed?.some(box=>clashes(mark,box));
     const cursor=$('focus-point'),p=project(focus);
     cursor.hidden=!moving || !p.visible || ([grate,wall,slab,lid,descent].includes(places[current]) && $('labels').checked);
     cursor.style.left=p.x+'px';cursor.style.top=p.y+'px';
   }
   function refresh() {
-    if (world && !world.cinema) world.layers();
+    if (world && !world.cinema) { world.layers(); showPending(); }
   }
   function leave() {
     tour?.finish();
@@ -333,6 +372,13 @@ function createSpringExperience(ui) {
   function failed() {
     ++sceneRequest;
     const reading=waiting==='adventure' && !welcomeOpen() && document.body.dataset.mode==='explore';
+    const legs=$('leg-details');
+    const needsFocus=($('modal').open && legs) || $('viewer').contains(document.activeElement);
+    if (legs) {
+      $('modal').close();
+      $('content').replaceChildren();
+      $('modal-status').textContent='';
+    }
     tour?.dispose();
     resetMeasure();
     for(const id of ['measure','spans','restart-measure','reveal-layer']){
@@ -341,12 +387,18 @@ function createSpringExperience(ui) {
     }
     options(false);
     world?.release(); world=null; tour=null; waiting='';
+    // A stopped renderer cannot replace the last measurement with a caption.
+    $('gauge').textContent='';
     $('wall-status').hidden=true;
     $('map').replaceChildren();
     document.body.classList.remove('ready','unlocked','reading','full');
     loading(false);
     if (reading && storyAvailable) readSpringStory(ui);
-    else if (!welcomeOpen()) report(graphicsAlert);
+    else if (!welcomeOpen()) {
+      report(graphicsAlert);
+      if (needsFocus && document.body.dataset.mode==='explore' && !document.querySelector('dialog[open]'))
+        $('retry-graphics').focus();
+    }
   }
   function welcomeOpen(){return $('welcome').open;}
   async function start() {
@@ -355,11 +407,11 @@ function createSpringExperience(ui) {
     try {
       await graphics();
       if(request!==sceneRequest)return;
-      if (!globalThis.SpringAtlas || typeof SpringScene==='undefined') throw Error('Missing scene data');
-      const candidate=await SpringScene.open($,update,failed,()=>names[selected]);
+      if (!globalThis.SpringAtlas || globalThis.SpringScene?.mapControls!==1) throw Error('Missing scene data');
+      const candidate=await SpringScene.open($,update,failed,()=>names[selected],1);
       if(request!==sceneRequest || candidate.stopped){candidate.release();return;}
       world=candidate;
-      const hasRuler=typeof createSpringRuler==='function';
+      const hasRuler=globalThis.createSpringRuler?.mapControls===1;
       show('measure',hasRuler);
       if(hasRuler) world.attachRuler(createSpringRuler(world,ui));
       if(selected>=0)bindAction(catalog[selected],selected);
@@ -367,7 +419,9 @@ function createSpringExperience(ui) {
       document.body.classList.add('ready','unlocked');
       world.lighting(night);
       loading(false);
-      world.resize();
+      pendingFrame=selected>=0 && !waiting;
+      if (pendingFrame) showPending();
+      else world.resize();
       // A newer message can arrive while the model is loading.
       const status = $('status').firstElementChild;
       if (status.textContent === graphicsAlert) {

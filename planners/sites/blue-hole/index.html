@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="explore/grounds.css?edition=19-plan">
 <link rel="stylesheet" href="../../plot.css">
 <link rel="stylesheet" href="diveslate.css">
+<link rel="stylesheet" href="../../map-controls.css">
 <script src="src/config.js"></script>
 </head>
 <body>
@@ -163,7 +164,7 @@
             <label class="season">Water<select id="water"><option>Clear water</option><option>Hazy water</option></select></label>
             <label class="season">Light<select id="sun"><option>Midday</option><option>Morning</option><option>Sunset</option></select></label>
             <label class="check"><input type="checkbox" id="fill" checked>Estimated fill</label>
-            <p class="fine" id="legend">Stripes mark estimated shapes. Gold lines mark where the cut crosses mapped rock. In Measure, pick gold patches of underwater rock. Turn off Estimated fill to see all the mapped patches and gaps. Changing this setting clears measurements. The model cannot verify wall clearance.</p>
+            <p class="fine" id="legend">Stripes mark estimated shapes. Gold lines mark where the cut crosses mapped rock. Depth marks start at the surface. The floor can be deeper than the last mark. In Measure, pick unstriped gold patches of underwater rock. Turn off Estimated fill to see all the mapped patches and gaps. Changing this setting clears measurements. The model cannot verify wall clearance.</p>
             <p id="wall-status" class="fine" role="status" hidden></p>
             <p id="join-status" class="fine" role="status" hidden>The detailed walls and floor couldn’t load. With Estimated fill off, you can still see the mapped rock.</p>
             <p id="grounds-status" class="fine" role="status" hidden>The wider grounds couldn’t load. Buildings and paths are simplified.</p>
@@ -307,6 +308,8 @@
 <script src="vendor/icons.js?edition=15-plan"></script>
 <script src="src/buddy.js?edition=15-plan"></script>
 <script src="../../core/display.js"></script>
+<script defer src="../../core/camera.js"></script>
+<script defer src="../../ui/map-controls.js"></script>
 <script src="src/settings.js"></script>
 <script src="src/guest-plan.js"></script>
 <script src="src/proposal-fields.js"></script>
@@ -357,7 +360,7 @@
 <script src="explore/ruler.js?edition=20-plan"></script>
 <script defer src="explore/ground.js?edition=15-plan"></script>
 <script defer src="explore/landscape.js?edition=19-plan"></script>
-<script defer src="explore/controller.js?edition=20-plan"></script>
+<script defer src="explore/controller.js?edition=20-plan" data-map-renderer></script>
 <script src="explore/app.js?edition=15-plan"></script>
 </body>
 </html>

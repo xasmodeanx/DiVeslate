@@ -45,7 +45,7 @@ python3 -IB tests/validate_model.py --full
 
 The [site comparison](../tools/compat.py) is optional for a new developer. It reads the pinned [reference revisions](engineering/ARCHITECTURE.md#existing-planners) directly from local Git objects and runs the applicable tests against a disposable copy of the integrated build. Point the arguments at your own three public clones.
 
-Each assembled guide adds a digest of each startup script and stylesheet to its URL. The original tests look for their historical, literal addresses. The comparison removes only the added query parameters from its temporary HTML and sets up common imports for the old harnesses. [Planner checks](../tests/planners.test.cjs) validate every added parameter against the distributed file. Browser tests exercise the unchanged distribution.
+Each assembled guide adds a digest of each startup script, stylesheet and declared map module to its URL. The original tests look for their historical, literal addresses. The comparison removes only the added query parameters from its temporary HTML and sets up common imports for the old harnesses. [Planner checks](../tests/planners.test.cjs) and [map checks](../tests/qa-browser/integrated/camera.test.cjs) check these parameters against the distributed file. Browser tests exercise the unchanged distribution.
 
 ```sh
 python3 -IB tools/compat.py --juniper ../diveplanner --blue-hole ../diveplanner-blueholenm --trinidad ../diveplanner-trinidadco
@@ -85,6 +85,8 @@ Review every difference. Reject unexplained package, license, icon, byte or loca
 ## Human review
 
 Start with [the nine participant tasks](engineering/VERIFICATION.md#validation-cases). Let each person try their task without coaching. Record device, browser, first interpretation, where they stopped and how they recovered. Use a synthetic deck, course, plan and profile for any observed demonstration. No personal details or source excerpts belong in a public test report.
+
+Give a first-time guest a practice invitation. Ask them to find the same landmark from another angle with one finger and return to the meeting details. Repeat on a keyboard. On a phone, try it after rotating the device and while a place name or a measurement fills two lines. Record the place they think they are looking at, what is estimated and how they got back. Compare their account of the meeting with the organizer’s. Try again with limited connectivity. No field judgment follows from a successful screen check.
 
 For an interrupted briefing, give the guide a prepared synthetic outing and let a second person listen without viewing the screen. Ask the guide a question in the middle of a long card, let them close it, rotate the phone and return. Repeat during the debrief. Record where they picked up and the listener’s account of the route, conditions and decisions. Try both a timed swim and a plan with only a total time. Ask what the group would do next before discussing the expected result.
 

@@ -305,3 +305,151 @@ for (const site of sites) {
     assert.equal(await units(), 'SI');
   });
 }
+
+// DS-F46. A late map response cannot reclaim an invitation after choosing Plan.
+for (const site of sites) {
+  test(site + ' · a delayed map leaves the new guest on the chosen plan', async (t) => {
+    const { page: host } = await fixture(t, 1280, 800);
+    const sender = 'Test group ' + site;
+    await captureLink(host);
+    await prepare(host, site, { sender });
+    await tank(host);
+    await host.click('#step-next');
+    await host.click('#step-next');
+    await host.locator('#proof').waitFor();
+    const snapshot = await planText(host);
+    const units = await host.locator('#units').inputValue();
+    const url = await copy(host);
+    const { page: guest } = await fixture(t, site === 'trinidad' ? 390 : 1120, 790);
+    guest.setDefaultTimeout(70_000);
+    const held = Promise.withResolvers();
+    const asset = site === 'blue-hole' ? '/explore/blue-hole.glb' : '/src/scene.js';
+    await guest.route('**/*', async (route) => {
+      if (new URL(route.request().url()).pathname.endsWith(asset)) {
+        await held.promise;
+      }
+      await route.fallback();
+    });
+    await guest.goto(app);
+    await guest.goto(url);
+    await guest.locator('#arrival').waitFor();
+    assert.equal(new URL(guest.url()).hash, '');
+    assert.ok((await guest.innerText('#arrival')).includes('From ' + sender));
+    const tab = guest.locator('header [data-tab=dossier]');
+    try {
+      const requested = guest.waitForRequest((r) => new URL(r.url()).pathname.endsWith(asset), {
+        timeout: 30_000,
+      });
+      await guest.click('#enter');
+      await requested;
+      await guest.locator('body[data-mode=explore] #scene-status').waitFor();
+      assert.equal(await guest.isVisible('#move-view'), false);
+      await tab.click();
+      await guest.locator('#dossier').waitFor();
+      await tab.focus();
+    } finally {
+      held.resolve();
+    }
+    await guest.locator('body.ready #move-view').waitFor({ state: 'attached' });
+    assert.equal(await tab.evaluate((n) => document.activeElement === n), true);
+    assert.equal(await tab.getAttribute('aria-pressed'), 'true');
+    const verify = async () => {
+      await guest.locator('#dossier').waitFor();
+      assert.equal(await guest.locator('#edition-label').textContent(), 'Invitation');
+      assert.equal(await guest.locator('#display-units').evaluate((n) => n.value), units);
+      assert.ok((await guest.locator('#itinerary').innerText()).includes(dock(site)));
+      const text = await planText(guest);
+      if (site === 'blue-hole') {
+        // The organizer never loaded the spring. A successful model load adds
+        // float markers and their key, with no change to the reviewed outing.
+        const key = 'Estimated positions and north. Use the guide on site for navigation.';
+        const loaded = 'Red and white dots mark the two groups of floats. ' + key;
+        assert.equal(snapshot.filter((line) => line === key).length, 1);
+        assert.deepEqual(
+          text,
+          snapshot.map((line) => (line === key ? loaded : line)),
+        );
+      } else assert.deepEqual(text, snapshot);
+      assert.equal(await guest.isVisible('#move-view'), false);
+    };
+    await verify();
+    await guest.locator('header [data-tab=explore]').click();
+    await guest.click('#move-view');
+    await guest.locator('#map-actions button[aria-label="Move camera left around center"]').click();
+    await tab.click();
+    await verify();
+    await guest.goBack();
+    assert.equal(guest.url(), app);
+  });
+}
+
+// The QR and date can compress the brand before the viewport overflows.
+// Check actual text boxes as well as the page width, including both sides of breakpoints.
+for (const site of sites) {
+  test(
+    site + ' · invited Pro keeps the location, date and full controls with enlarged text',
+    async (t) => {
+      const { page } = await fixture(t, 390, 844);
+      await prepare(page, site, { invited: true });
+      for (const [width, height, size] of [
+        [320, 568, 100],
+        [320, 568, 125],
+        [375, 753, 150],
+        [420, 744, 125],
+        [421, 744, 125],
+        [421, 744, 150],
+        [568, 320, 125],
+        [950, 670, 125],
+        [951, 670, 125],
+        [960, 670, 150],
+        [320, 810, 200],
+        [390, 840, 200],
+      ]) {
+        await page.setViewportSize({ width, height });
+        await page.evaluate((percent) => {
+          document.documentElement.style.fontSize = percent + '%';
+        }, size);
+        const problems = await page.evaluate(async () => {
+          await document.fonts.ready;
+          const errors = [];
+          const boxes = [
+            '.brand img',
+            '.brand small',
+            '#header-qr canvas',
+            '#received',
+            '#help',
+            '#settings',
+            'header nav',
+          ].map((selector) => {
+            const box = document.querySelector(selector).getBoundingClientRect();
+            if (!box.width || !box.height || box.left < -0.5 || box.right > innerWidth + 0.5)
+              errors.push(selector);
+            return box;
+          });
+          for (const [i, a] of boxes.entries())
+            for (const [j, b] of boxes.entries()) {
+              if (i < j && a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom)
+                errors.push([i, j]);
+            }
+          for (const el of document.querySelectorAll(
+            '.brand>span,.brand small,#site-header nav button,.pro-tabs button,#step-edit,#step-view',
+          )) {
+            const text = el.matches('.brand>span') ? el.firstChild : el;
+            const range = document.createRange();
+            range.selectNodeContents(text);
+            const lines = Array.from(range.getClientRects()).filter((r) => r.width > 0);
+            if (
+              !lines.length ||
+              lines.length > text.textContent.trim().split(/\s+/).length ||
+              el.scrollWidth > el.clientWidth + 1
+            )
+              errors.push(text.textContent);
+          }
+          return errors;
+        });
+        assert.deepEqual(problems, [], width + 'px at ' + size + '%');
+        await fits(page);
+      }
+    },
+  );
+}

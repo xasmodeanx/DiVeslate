@@ -392,20 +392,20 @@ def digest(tree):
 
 
 STARTUP_ASSET = re.compile(
-    r'(?P<tag><(?:script(?: defer| async)? src|link rel="(?:stylesheet|icon)" href)=")'
+    r'(?P<tag><(?:script(?: defer| async)?(?: id="buddy-art")? src|link rel="(?:stylesheet|icon)" href)=")'
     r'(?P<path>[a-zA-Z0-9./_-]+\.(?:js|css|svg))(?P<query>\?[^"]*)?"'
 )
 RENDERER = ("vendor/OrbitControls.js", "vendor/three.min.js")
 
 
-def runtime_keys(files, folder=""):
+def runtime_keys(files, folder="", modules=()):
     """Resolve late-loaded files relative to the document that requests them."""
     keys = {
         path: sha[:16]
         for path, sha in files.items()
         if not folder and re.fullmatch(r"assets/[a-z0-9-]+\.(svg|webp)", path)
     }
-    for path in RENDERER:
+    for path in (*RENDERER, *modules):
         keys[path] = files[posixpath.join(folder, path)][:16]
     return "globalThis.DiveAssetVersions = Object.freeze(" + js(keys) + ");\n"
 
@@ -430,11 +430,45 @@ def version_startup(tree, files, rows, *, version_dashboard):
             join = match["query"] + "&amp;" if match["query"] else "?"
             return match["tag"] + source + join + "ds=" + files[target][:16] + '"'
 
-        name = posixpath.join(base, "index.html")
-        home = tree / name
-        html_text = STARTUP_ASSET.sub(stamp, home.read_text(encoding="utf-8"))
-        home.write_text(html_text, encoding="utf-8")
-        files[name] = hashlib.sha256(home.read_bytes()).hexdigest()
+        for home in (tree / base).glob("*.html"):
+            name = home.relative_to(tree).as_posix()
+            html_text = STARTUP_ASSET.sub(stamp, home.read_text(encoding="utf-8"))
+            home.write_text(html_text, encoding="utf-8")
+            files[name] = hashlib.sha256(home.read_bytes()).hexdigest()
+
+
+def scene_keys(tree, files, folder, *, lake):
+    """Pin only the late-bound scene code and its optional reading aids."""
+    source = (tree / folder / "index.html").read_text(encoding="utf-8")
+    names = re.findall(r'<script id="scene-modules" type="application/json">([^<]+)</script>', source)
+    if len(names) != int(lake) or source.count('id="scene-modules"') != int(lake):
+        raise ValueError("Unexpected scene manifest count")
+    modules = []
+    if lake:
+        declared = json.loads(names[0])
+        # The lake may retry conditions if its startup request failed. Other
+        # startup files, generated configuration and common scripts are never
+        # lazy scene inputs. Field guide and relief have separate entry points.
+        startup = {
+            Path(match["path"]).stem
+            for match in STARTUP_ASSET.finditer(source)
+            if match["path"].startswith("src/")
+        }
+        local = {p.stem for p in (PLANNERS / folder / "src").glob("*.js")}
+        reading = local & {"field", "relief"}
+        expected = local - (startup - {"conditions"}) - reading
+        if (
+            not isinstance(declared, list)
+            or not all(isinstance(name, str) and re.fullmatch("[a-z-]+", name) for name in declared)
+            or len(declared) != len(expected)
+            or set(declared) != expected
+            or not {"grid", "geography", "terrain", "scene"}.issubset(expected)
+        ):
+            raise ValueError("Unexpected scene modules")
+        modules = ["src/" + name + ".js" for name in (*declared, *sorted(reading))]
+    return runtime_keys(files, folder, modules) + (PLANNERS / "templates/site-file.js").read_text(
+        encoding="utf-8"
+    )
 
 
 def assemble(tree, *, version_dashboard=True):
@@ -460,14 +494,17 @@ def assemble(tree, *, version_dashboard=True):
     # those URLs the same keys without adding public paths to offline files.
     runtime = runtime_keys(files) if version_dashboard else ""
     for row in rows:
-        if row.get("family") == "grid":
-            # A grid uses the dashboard renderer but has its own base URL
-            # and site configuration. Never load the dashboard catalog here.
-            folder = "sites/" + row["id"]
-            name = folder + "/src/config.js"
-            with (tree / name).open("a", encoding="utf-8") as target:
-                target.write(runtime_keys(files, folder))
-            files[name] = hashlib.sha256((tree / name).read_bytes()).hexdigest()
+        # A grid uses the dashboard renderer with its own base URL, never the dashboard catalog.
+        folder = "sites/" + row["id"]
+        name = folder + "/src/config.js"
+        generated = (
+            runtime_keys(files, folder)
+            if row.get("family") == "grid"
+            else scene_keys(tree, files, folder, lake=row.get("family") == "lake")
+        )
+        with (tree / name).open("a", encoding="utf-8") as target:
+            target.write(generated)
+        files[name] = hashlib.sha256((tree / name).read_bytes()).hexdigest()
     config = tree / "config.js"
     config.write_text(
         "globalThis.DiveCatalog = Object.freeze("

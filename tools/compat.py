@@ -67,6 +67,16 @@ def overlay(site, key):
             "const scripts = ['src/itinerary.js'",
             "const scripts = ['src/config.js','src/guest-plan.js','src/itinerary.js'",
         )
+        # Supply the real browser dependencies before the original stale-model
+        # check. Leave its fake fetch, mount sentinel and assertions intact.
+        entry = "runInNewContext(readFileSync(join(__dirname,'../explore/controller.js'),'utf8'),ctx);"
+        adapt(
+            site / "tests/blue-hole-wall.test.cjs",
+            entry,
+            "for(const dependency of ['core/camera.js','ui/map-controls.js']) "
+            "runInNewContext(readFileSync(join(__dirname,'../../../'+dependency),'utf8'),ctx);\n"
+            + entry,
+        )
         # The upstream project also contains historical tests for other site editions.
         return sorted((site / "tests").glob("blue-hole*.test.cjs"))
     test = site / "tests/domain.test.cjs"
@@ -102,9 +112,11 @@ def main():
         parser.error("Run tools/build.py first")
     with tempfile.TemporaryDirectory(prefix="diveslate-compat-") as temp:
         root = Path(temp)
-        for name in ("index.html", "dive.css", "plot.css"):
+        for name in ("index.html", "dive.css", "plot.css", "map-controls.css"):
             shutil.copyfile(DIST / name, root / name)
         shutil.copytree(DIST / "core", root / "core")
+        (root / "ui").mkdir()
+        shutil.copyfile(DIST / "ui/map-controls.js", root / "ui/map-controls.js")
         tests = []
         for key, revision in SOURCES.items():
             site = root / "sites" / key

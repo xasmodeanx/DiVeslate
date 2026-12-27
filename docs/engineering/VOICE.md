@@ -42,3 +42,5 @@ For a road comparison, distinguish the time already out, the group’s additiona
 Use the dive-dark theme on phones and desktops. Juniper Breaks sets the tone for a welcome, short choices and recovery. Blue Hole sets the visual reference for inspecting a place from different angles. Trinidad’s whole-lake view gives the visitor a wider frame of reference.
 
 Keep the name, scale, units and uncertainty with the thing being inspected. After a turn, point to a landmark by name instead of relying on the viewer’s previous left or right. Try a large paused view with a single change at a time in class. Test touch and pointer rotation, keyboard access, spoken values and reduced motion with learners before treating the design as accepted.
+
+Name the view a visitor will recover. Restoring a close look at a place and returning to an overview are different actions. Keep the cave boundary, modeled depths and fictional markers readable while moving. Describe the keys that apply in the active mode. State which way the camera faces. When map and draft units differ, label both and explain what accepting a new limit does to the timed swim.
