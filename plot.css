@@ -1,0 +1,159 @@
+.ds-plot {
+  overflow: hidden;
+  display: block;
+  margin: 0;
+  color: #edf8ff;
+  background: #081a29;
+  border: 1px solid #294359;
+  border-radius: 16px;
+  line-height: 1.4;
+  min-width: 0;
+  font:
+    500 0.87rem/1.45 Manrope,
+    system-ui,
+    sans-serif;
+}
+.ds-plot-bar,
+.ds-plot-axes,
+.ds-plot-caption,
+.ds-plot-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 12px 16px;
+}
+.ds-plot-bar {
+  border-bottom: 1px solid #213a4b;
+}
+.ds-plot-title {
+  font:
+    650 1rem/1.25 Space,
+    system-ui,
+    sans-serif;
+  color: #f4fcff;
+  letter-spacing: -0.022em;
+}
+.ds-plot-buttons {
+  padding: 0;
+  gap: 4px;
+}
+.ds-plot .ds-plot-buttons button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 38px;
+  width: auto;
+  height: 38px;
+  border: 1px solid #2a495c;
+  background: #10283a;
+  color: #c9e8ef;
+  padding: 0 9px;
+  border-radius: 9px;
+  font:
+    600 0.82rem/1 Manrope,
+    system-ui,
+    sans-serif;
+  cursor: pointer;
+  margin: 0;
+}
+.ds-plot .ds-plot-buttons button:nth-child(-n + 4) {
+  font-size: 1.15rem;
+}
+.ds-plot .ds-plot-buttons button:hover {
+  border-color: #5ed6ce;
+  color: #62e4d9;
+}
+.ds-plot .ds-plot-buttons button:last-child {
+  color: #62e4d9;
+}
+.ds-plot-stage {
+  height: clamp(290px, 32vw, 480px);
+  width: 100%;
+  position: relative;
+}
+.ds-plot canvas.ds-plot-canvas {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  max-height: none;
+  touch-action: none;
+  cursor: grab;
+  border: 0;
+  border-radius: 0;
+  display: block;
+  margin: 0;
+  image-rendering: auto;
+}
+.ds-plot-canvas:focus-visible {
+  outline: 3px solid #ffc17e;
+  outline-offset: -3px;
+}
+.ds-plot canvas.ds-plot-canvas:active {
+  cursor: grabbing;
+}
+.ds-plot-axes {
+  justify-content: flex-start;
+  gap: 9px 20px;
+  border-top: 1px solid #203646;
+  color: #d6e6ee;
+  font-size: 0.8rem;
+}
+.ds-axis {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ds-axis > b {
+  font:
+    500 0.77rem Plex,
+    monospace;
+  color: #a7c5dd;
+  background: #173346;
+  border-radius: 5px;
+  padding: 3px 6px;
+}
+.ds-axis:nth-child(2) > b {
+  color: #6ce7d7;
+}
+.ds-axis:nth-child(3) > b {
+  color: #ffc680;
+}
+.ds-plot-caption {
+  padding-top: 0;
+  color: #9eb6c7;
+  font-size: 0.76rem;
+}
+.ds-plot-coords {
+  color: #daecef;
+  font:
+    500 0.74rem Plex,
+    monospace;
+}
+@media (max-width: 620px) {
+  .ds-plot-bar,
+  .ds-plot-axes,
+  .ds-plot-caption {
+    padding-inline: 12px;
+  }
+  .ds-plot-buttons {
+    gap: 4px;
+  }
+  .ds-plot .ds-plot-buttons button {
+    min-height: 42px;
+    min-width: 33px;
+    padding: 0 8px;
+  }
+  .ds-plot-stage {
+    height: clamp(232px, 66vw, 334px);
+  }
+  .ds-plot-caption {
+    font-size: 0.72rem;
+  }
+  .ds-plot-axes {
+    font-size: 0.74rem;
+    gap: 6px 12px;
+  }
+}

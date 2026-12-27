@@ -1,0 +1,240 @@
+// DS-REQ-003/032/033/034. Explicit class data. Nothing here reads an owner record or a network.
+const DiveLessons = (() => {
+  'use strict';
+  const samples = [
+    {
+      title: 'Pressure on the way down',
+      caption: 'Air pockets, ears and buoyancy',
+      pages: [
+        [
+          'boyle',
+          'What changes first?',
+          'Take a two-litre air pocket below the surface. Predict its size when the pressure doubles.',
+        ],
+        [
+          'ears',
+          'What balances the eardrum?',
+          'Water pressure acts on one side. Where can air enter to balance the other side?',
+        ],
+        [
+          'buoyancy',
+          'What happens to lift?',
+          'A sealed bladder helps an instrument float. Would the same amount of gas keep it balanced deeper down?',
+        ],
+        [
+          'dalton',
+          'What stays the same in a mix?',
+          'The gas contains 32% oxygen. Compare the oxygen fraction and oxygen pressure at two different depths.',
+        ],
+      ],
+    },
+    {
+      title: 'Following a breath',
+      caption: 'Equipment and breathing gases',
+      pages: [
+        [
+          'regulator',
+          'Where does cylinder pressure fall?',
+          'Point to the first stage. What do you expect to change when the diver takes a breath?',
+        ],
+        [
+          'regulator',
+          'Which way does gas go?',
+          'Look inside the second stage. Trace an inhalation and find the separate way out for exhaled gas.',
+        ],
+        [
+          'temperature',
+          'Can pressure change on land?',
+          'Hold the volume fixed. How does temperature affect the pressure of this ideal gas?',
+        ],
+        [
+          'henry',
+          'How quickly does gas move?',
+          'Pick two compartments with different half-times. Which moves closer to its new nitrogen pressure first?',
+        ],
+      ],
+    },
+    {
+      title: 'Seeing depth',
+      caption: 'Scale, perspective and reading a log',
+      pages: [
+        [
+          'lane',
+          'How deep is a pool length?',
+          'Stand a familiar lane upright. Compare distance traveled with distance below the start.',
+        ],
+        [
+          'frames',
+          'Which platform is deeper?',
+          'Choose a platform before you tilt the view. How can the surface help you check?',
+        ],
+        [
+          'depth-band',
+          'Where was the diver?',
+          'A log gives us the time and depth. How many positions could fit those two facts?',
+        ],
+        [
+          'basin',
+          'Half full or half deep?',
+          'Lower the waterline by half. Would straight walls and sloping walls leave the same amount of water?',
+        ],
+      ],
+    },
+  ];
+  const cards = {
+    regulator: [
+      'Inside a regulator',
+      'Follow the two stages',
+      'The first stage reduces cylinder pressure to intermediate pressure. On an inhalation, the second stage supplies gas near the surrounding pressure. Exhaled gas leaves through a separate valve.',
+    ],
+    boyle: [
+      'Boyle’s law',
+      'Double the pressure, halve the volume',
+      'At a fixed temperature, 2 L at 1 ATA takes up 1 L at 2 ATA. The same amount of gas takes up less room.',
+    ],
+    dalton: [
+      'Oxygen at depth',
+      'One fraction, different pressures',
+      'Oxygen pressure equals the oxygen fraction times absolute pressure. In a 32% oxygen mix at 3 ATA, oxygen contributes 0.96 ATA.',
+    ],
+    temperature: [
+      'Heat and pressure',
+      'Which variable can move?',
+      'With a freely moving piston, warming an ideal gas at constant pressure increases volume. Lock the piston and warming it increases pressure instead.',
+    ],
+    henry: [
+      'Dissolved nitrogen',
+      'One half-time closes half the gap',
+      'A compartment that starts below a new equilibrium moves halfway there in one half-time. After two, a quarter of the original difference remains.',
+    ],
+    buoyancy: [
+      'Finding neutral buoyancy',
+      'Lift depends on displacement',
+      'The upward force equals the weight of displaced water. A flexible sealed bladder takes up less room as pressure increases.',
+    ],
+    ears: [
+      'Why ears need to clear',
+      'Air reaches the middle ear through a passage',
+      'Equalize gently, early and often. Stop descending if you feel discomfort. Never force equalization. If your ears won’t clear, end the dive.',
+    ],
+    'depth-band': [
+      'Where was the diver?',
+      'Depth alone leaves many possibilities',
+      'A depth sensor places the diver below the surface at a given time. Positions A and B can both match the same reading.',
+    ],
+    frames: [
+      'Which platform is deeper?',
+      'Perspective can be misleading',
+      'Object positions stay the same when the camera moves. A horizontal reference makes the relative deck depths easier to see.',
+    ],
+    lane: [
+      'Stand a pool lane upright',
+      'Distance and depth differ',
+      'A journey out and back covers two lengths. The endpoint is at the same level as the start. The lane is a ruler for this comparison.',
+    ],
+    basin: [
+      'Half full or half deep?',
+      'Compare horizontal slices',
+      'Halving the water height in a cylinder leaves half the water. In a point-down cone it leaves one eighth. The cross-sectional area changes with height.',
+    ],
+  };
+  const requireValid = (ok) => {
+    if (!ok) throw RangeError('Lesson unavailable');
+  };
+  const target = (id) => typeof id === 'string' && Object.hasOwn(cards, id);
+  const integer = (v, limit) => Number.isInteger(v) && v >= 0 && v < limit;
+  /** Use a local calendar date, as the independent source review does. No claims about revoked offline copies. */
+  function inDate(until, now = new Date()) {
+    const today = [
+      now.getFullYear(),
+      String(now.getMonth() + 1).padStart(2, '0'),
+      String(now.getDate()).padStart(2, '0'),
+    ].join('-');
+    return (
+      typeof until === 'string' &&
+      /^\d{4}-\d\d-\d\d$/.test(until) &&
+      Number.isFinite(Date.parse(until)) &&
+      new Date(until).toISOString().slice(0, 10) === until &&
+      until >= today
+    );
+  }
+  const pageImage = (v) =>
+    typeof v === 'string' &&
+    v.length < 12 * 1024 * 1024 &&
+    v.startsWith('/9j/') &&
+    v.length % 4 === 0 &&
+    !/[^a-zA-Z0-9/+=]/.test(v);
+  function validateDecks(value) {
+    requireValid(
+      value?.format === 'diveslate-decks-1' && Array.isArray(value.decks) && value.decks.length <= 5000,
+    );
+    const ids = new Set();
+    for (const deck of value.decks) {
+      requireValid(
+        typeof deck.title === 'string' &&
+          typeof deck.id === 'string' &&
+          !ids.has(deck.id) &&
+          Array.isArray(deck.pages) &&
+          deck.pages.length > 0 &&
+          deck.pages.length <= 3000 &&
+          deck.pages.every(pageImage),
+      );
+      ids.add(deck.id);
+    }
+    return value;
+  }
+  /** Make the class copy by constructing only the fields the viewer needs. An owner title never defaults into it. */
+  function selectLesson(model) {
+    const units = model.units === 'SI' ? 'SI' : 'US';
+    if (model.kind === 'clip') {
+      requireValid(
+        typeof model.media === 'string' &&
+          model.media.startsWith('blob:') &&
+          Array.isArray(model.cues) &&
+          model.cues.length >= 1 &&
+          model.cues.length <= 80,
+      );
+      let last = -1;
+      const cues = model.cues.map((c) => {
+        requireValid(
+          Number.isFinite(c.second) &&
+            c.second >= 0 &&
+            c.second > last &&
+            typeof c.prompt === 'string' &&
+            c.prompt.trim().length >= 1 &&
+            c.prompt.length <= 280 &&
+            target(c.demo),
+        );
+        last = c.second;
+        return { second: c.second, prompt: c.prompt.trim(), demo: c.demo };
+      });
+      return { units, kind: 'clip', media: model.media, cues };
+    }
+    let content, count;
+    if (model.kind === 'sample') {
+      requireValid(integer(model.id, samples.length));
+      count = samples[model.id].pages.length;
+      content = { kind: 'sample', id: model.id };
+    } else {
+      requireValid(
+        model.kind === 'pages' &&
+          inDate(model.until) &&
+          Array.isArray(model.pages) &&
+          model.pages.length > 0 &&
+          model.pages.length <= 3000 &&
+          model.pages.every(pageImage),
+      );
+      count = model.pages.length;
+      content = { kind: 'pages', pages: model.pages.slice(), until: model.until };
+    }
+    requireValid(
+      integer(model.start, count) &&
+        Array.isArray(model.links) &&
+        model.links.length === count &&
+        model.links.every(target),
+    );
+    return { ...content, units, start: model.start, links: model.links.slice() };
+  }
+  return Object.freeze({ samples, cards, selectLesson, validateDecks, inDate, target });
+})();
+if (typeof module !== 'undefined') module.exports = DiveLessons;

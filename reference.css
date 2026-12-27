@@ -1,0 +1,79 @@
+.source-quote {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  background: var(--field);
+  border-left: 3px solid var(--aqua);
+  border-radius: 0 14px 14px 0;
+}
+.source-quote p {
+  margin-top: 8px;
+}
+.ref-setup code {
+  color: var(--aqua);
+  font-family: var(--mono);
+  white-space: nowrap;
+}
+.ref-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+}
+.source-list summary,
+.reference-hit summary {
+  color: var(--bright);
+  overflow-wrap: anywhere;
+}
+.sources,
+.ref-results,
+.passage {
+  display: grid;
+  gap: 12px;
+}
+.source-entry,
+.reference-hit summary {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.source-entry,
+.passage {
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+  margin-top: 16px;
+  overflow-wrap: anywhere;
+}
+.source-entry > div {
+  flex: 1 1 255px;
+}
+.reference-hit {
+  overflow-wrap: anywhere;
+}
+.reference-hit summary::after {
+  content: '+';
+  margin-left: auto;
+  font: 600 1.3rem var(--display);
+}
+.reference-hit[open] summary::after {
+  content: '−';
+}
+.hit-fragment {
+  display: block;
+  flex: 1 1 93%;
+  color: var(--muted);
+  font-size: 0.9rem;
+  line-height: 1.6;
+}
+.reference-hit[open] .hit-fragment {
+  display: none;
+}
+@media (max-width: 550px) {
+  .ref-form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .source-list,
+  .reference-hit {
+    padding: 15px;
+  }
+}

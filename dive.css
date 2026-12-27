@@ -1,0 +1,45 @@
+/* DS-REQ-005/022. Local type and colors for the dashboard, classroom and site guides. */
+@font-face {
+  font-family: Manrope;
+  src: url('fonts/manrope.woff2') format('woff2');
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: Space;
+  src: url('fonts/space-grotesk.woff2') format('woff2');
+  font-weight: 300 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: Plex;
+  src: url('fonts/ibm-plex-mono.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --bg: #07111c;
+  --side: #091520;
+  --surface: #0d1d2b;
+  --raised: #132839;
+  --field: #081621;
+  --ink: #f1f7fa;
+  --muted: #a0b5c5;
+  --sub: #89a3b7;
+  --aqua: #58e2d0;
+  --bright: #85f2e0;
+  --sea: #113c42;
+  --line: #203444;
+  --edge: #2f485b;
+  --amber: #ffc17e;
+  --red: #ffad9d;
+  --blue: #79bffb;
+  --iris: #b6a0ff;
+  --radius: 19px;
+  --rail: 236px;
+  --pad: clamp(24px, 3.3vw, 62px);
+  --sans: Manrope, system-ui, sans-serif;
+  --display: Space, Manrope, system-ui, sans-serif;
+  --mono: Plex, ui-monospace, monospace;
+}
