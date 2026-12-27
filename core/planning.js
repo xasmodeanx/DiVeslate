@@ -1,6 +1,6 @@
 // DS-REQ-021/070/071. Open-circuit ZH-L16C schedule experiments. Never an operational plan.
 // Reference policy, model constants, validation limits and examples are in docs/MODEL.md.
-const DivePlanning = ((model, n2, gas) => {
+const DivePlanning = ((model, n2, gas, intervals) => {
   'use strict';
   const { bounded, reject, advance, ceiling, water, fractions } = model;
   const epsilon = 1e-9;
@@ -50,15 +50,49 @@ const DivePlanning = ((model, n2, gas) => {
       reject('The initial state already crosses the surface model limit.');
     return { site, start, depth, down, up, high, low, mix, descentMin, bottomBar };
   }
-  /** Constant high GF for a direct ascent. Exact N2-only extrema, three-second interior sampling with helium. */
-  function direct(state, mix, site, up, gf) {
+  const intervalToleranceBar = 1e-8;
+  function checks() {
+    if (intervals?.version !== 1 || typeof intervals.session !== 'function')
+      reject('The interval check is unavailable. Reload this edition before studying a profile.');
+    return intervals.session();
+  }
+  function failure(result, phase, start = 0) {
+    const issue = result.status === 'crossing';
+    const name =
+      phase === 'level'
+        ? 'level hold'
+        : phase === 'stop'
+          ? 'stop'
+          : phase === 'switch'
+            ? 'gas change'
+            : 'ascent';
+    const activity = start > 0 ? ' starting at ' + Number(start.toFixed(2)) + ' min' : '';
+    const text = issue
+      ? 'The profile crossed the model ceiling during the ' +
+        name +
+        activity +
+        '. A plot can miss a crossing between samples. No stop table is available.'
+      : 'The model could not resolve the ' + name + activity + '. No result is available.';
+    throw Object.assign(RangeError(text), {
+      code: issue ? 'interval-crossing' : 'interval-unresolved',
+      fields: [],
+      phase,
+      startMin: start,
+      ...(issue
+        ? { afterMin: result.afterMin, marginBar: result.marginBar, compartment: result.compartment }
+        : {}),
+    });
+  }
+
+  /** Test one direct ascent at a fixed high GF. A missing bound must not select a stop schedule. */
+  function project(state, mix, site, up, gf, review) {
     const fromBar = state.ambientBar;
     const duration = site.depth(fromBar) / up;
     if (duration <= 0) reject('A direct ascent must start below the surface.');
     const final = advance(state, site.stationBar, duration, mix);
     const endpoint = ceiling(final, gf);
-    let clears = endpoint.marginBar >= 0;
-    if (clears && mix.he === 0 && state.heliumBar.every((p) => p === 0)) {
+    let witness = null;
+    if (mix.he === 0 && state.heliumBar.every((p) => p === 0)) {
       const peak = n2.ascent(
         state.nitrogenBar,
         site.stationBar,
@@ -68,20 +102,48 @@ const DivePlanning = ((model, n2, gas) => {
         gf,
         0,
       );
-      clears = peak.bar >= 0;
-    } else if (clears) {
-      const n = Math.ceil(duration * 20);
-      for (let i = 0; i < n && clears; i++) {
-        const point = advance(
-          state,
-          fromBar + ((site.stationBar - fromBar) * i) / n,
-          (duration * i) / n,
-          mix,
-        );
-        clears = ceiling(point, gf).marginBar >= 0;
+      // The analytical check uses allowable-minus-actual tension. Convert that sign
+      // test to the same ambient-pressure units and identify the controller at this instant.
+      if (peak.bar < 0 || endpoint.marginBar < 0) {
+        const afterMin = peak.bar < 0 ? peak.ascentMin : duration;
+        const sample =
+          afterMin === duration
+            ? final
+            : advance(
+                state,
+                fromBar + ((site.stationBar - fromBar) * afterMin) / duration,
+                afterMin,
+                mix,
+              );
+        const { compartment, marginBar } = ceiling(sample, gf);
+        if (!(marginBar < 0)) failure({ status: 'unresolved' }, 'ascent');
+        witness = { compartment, marginBar, afterMin };
       }
+    } else {
+      const result = review.check({
+        from: state,
+        toBar: site.stationBar,
+        minutes: duration,
+        mix,
+        startGF: gf,
+        endGF: gf,
+      });
+      if (result.status === 'crossing') {
+        const { compartment, marginBar, afterMin } = result;
+        witness = { compartment, marginBar, afterMin };
+      } else if (result.status !== 'bounded') failure(result, 'ascent');
     }
-    return { clears, final, endpoint, duration };
+    return { clears: !witness, final, endpoint, duration, witness };
+  }
+  function direct(state, mix, site, up, gf) {
+    return project(state, mix, site, up, gf, checks());
+  }
+  /** A limiting compartment is witnessed on ascent. It need not control at the surface. */
+  function failedAt(q) {
+    return {
+      limitingCompartment: q.witness.compartment,
+      witness: { ...q.witness, atSurface: q.witness.afterMin === q.duration },
+    };
   }
   /** Bound a square profile by the first whole-minute failure. Time starts when descent starts. */
   function noStop(params) {
@@ -98,8 +160,11 @@ const DivePlanning = ((model, n2, gas) => {
       reject('The whole-minute search bound must follow descent.');
     const base = advance(start, bottomBar, descentMin, mix);
     let last = null;
-    const test = (t) => direct(advance(base, bottomBar, t - descentMin, mix), mix, site, up, high);
+    const review = checks();
+    const test = (t) =>
+      project(advance(base, bottomBar, t - descentMin, mix), mix, site, up, high, review);
     const common = {
+      intervalVersion: 1,
       descentMin,
       ascentMin: depth / up,
       depthM: depth,
@@ -108,8 +173,15 @@ const DivePlanning = ((model, n2, gas) => {
       ppO2Ata: gas.oxygenAt(bottomBar, mix.o2 / 100).oxygenAta,
       surfaceOxygenAta: gas.oxygenAt(site.stationBar, mix.o2 / 100).oxygenAta,
     };
-    if (!test(descentMin).clears)
-      return { ...common, status: 'on arrival', limitMin: null, firstFailMin: descentMin };
+    const first = test(descentMin);
+    if (!first.clears)
+      return {
+        ...common,
+        ...failedAt(first),
+        status: 'on arrival',
+        limitMin: null,
+        firstFailMin: descentMin,
+      };
     for (let minute = Math.floor(descentMin) + 1; minute <= cap; minute++) {
       const q = test(minute);
       if (!q.clears)
@@ -119,7 +191,7 @@ const DivePlanning = ((model, n2, gas) => {
           limitMin: last,
           firstFailMin: minute,
           levelMin: last === null ? null : last - descentMin,
-          limitingCompartment: q.endpoint.compartment,
+          ...failedAt(q),
         };
       last = minute;
     }
@@ -160,6 +232,19 @@ const DivePlanning = ((model, n2, gas) => {
       gf: lerp(from.gf, to.gf),
     };
   }
+  // Last event before the first return leg. Use event order: a direct
+  // departure and its preceding level can have the same clock and different GF.
+  function returnBoundary(steps) {
+    if (steps[0].phase !== 'start') {
+      if (['ascent', 'stop', 'level', 'switch', 'departure'].includes(steps[0].phase)) return 0;
+      reject('An isolated replay needs a starting return state.');
+    }
+    const level = steps.findIndex((s) => s.phase === 'level');
+    const start = steps[level + 1]?.phase === 'departure' ? level + 1 : level;
+    if (level < 1 || start >= steps.length - 1) reject('Unable to identify the return.');
+    return start;
+  }
+
   /** Independent replay of schedule segments at a maximum time step. Report margins without implying safety. */
   function replay(plan, stepSec = 10) {
     bounded(stepSec, 1, 120, 'Choose a sampling interval from 1 to 120 seconds.');
@@ -169,11 +254,11 @@ const DivePlanning = ((model, n2, gas) => {
     let minMargin = Infinity,
       minBar = Infinity,
       peak = 0;
-    const emit = (point) => {
+    const boundary = returnBoundary(plan.steps);
+    const emit = (point, returning) => {
       const info = ceiling(point.state, point.gf);
       const ppO2Ata = gas.oxygenAt(point.state.ambientBar, point.mix.o2 / 100).oxygenAta;
-      if (['ascent', 'stop', 'switch'].includes(point.phase))
-        minMargin = Math.min(minMargin, info.marginBar);
+      if (returning) minMargin = Math.min(minMargin, info.marginBar);
       minBar = Math.min(minBar, ppO2Ata);
       peak = Math.max(peak, ppO2Ata);
       points.push({
@@ -185,15 +270,46 @@ const DivePlanning = ((model, n2, gas) => {
         ceilingM: Math.max(0, site.depth(info.requiredBar)),
       });
     };
-    emit(plan.steps[0]);
+    emit(plan.steps[0], boundary === 0);
     for (let i = 1; i < plan.steps.length; i++) {
       const a = plan.steps[i - 1],
         b = plan.steps[i];
       const n = Math.max(1, Math.ceil((60 * (b.timeMin - a.timeMin)) / stepSec - 1e-7));
       if (points.length + n > 150000) reject('Choose a wider replay interval.');
-      for (let j = 1; j <= n; j++) emit(interpolate(a, b, j / n));
+      for (let j = 1; j <= n; j++) {
+        emit(interpolate(a, b, j / n), i > boundary || (i === boundary && j === n));
+      }
     }
     return { points, minAscentMarginBar: minMargin, minPpO2Ata: minBar, maxPpO2Ata: peak, stepSec };
+  }
+
+  /** Cover the return from the end of the initial bottom hold, even if the
+   * first stop precedes any upward transit. Include subsequent level holds
+   * and switches. A direct departure changes GF instantly before ascent.
+   */
+  function audit(steps, review) {
+    const first = returnBoundary(steps) + 1;
+    let legs = 0;
+    for (let i = first; i < steps.length; i++) {
+      const a = steps[i - 1],
+        b = steps[i];
+      if (b.phase === 'departure') continue;
+      const result = review.check(
+        {
+          from: a.state,
+          toBar: b.state.ambientBar,
+          minutes: b.durationMin,
+          mix: b.mix,
+          startGF: a.gf,
+          endGF: b.gf,
+        },
+        intervalToleranceBar,
+      );
+      if (result.status !== 'bounded') failure(result, b.phase, a.timeMin);
+      legs++;
+    }
+    if (!legs) reject('Unable to check the ascent.');
+    return { legs, allowanceBar: intervalToleranceBar, version: 1 };
   }
 
   /** Generate an educational stop table. The rounded grid is 3 m. Each stop occupies at least one minute. */
@@ -280,7 +396,8 @@ const DivePlanning = ((model, n2, gas) => {
     if (changes.some((e) => e.depthM >= depth))
       reject('Set every ascent switch shallower than the final level.');
     const leaveBottomMin = time;
-    const nd = direct(state, active, site, up, high);
+    const review = checks();
+    const nd = project(state, active, site, up, high, review);
     let firstStopM = null;
     if (nd.clears) {
       // The reference direct ascent uses the current gas and high GF throughout ascent.
@@ -372,11 +489,13 @@ const DivePlanning = ((model, n2, gas) => {
       warning,
       warnings: [...notifications],
     };
-    // Never present a table when replay finds an interior violation. Approximation is disclosed.
+    const coverage = audit(steps, review);
+    // Keep the sampled audit as a separate cross-check and numerical regression.
     const verify = replay(output, 3);
     if (verify.minAscentMarginBar < -1e-8)
       reject('A sampled ascent point exceeds its model ceiling. No schedule is shown.');
     output.audit = {
+      coverage,
       minAscentMarginBar: verify.minAscentMarginBar,
       minPpO2Ata: verify.minPpO2Ata,
       maxPpO2Ata: verify.maxPpO2Ata,
@@ -387,6 +506,7 @@ const DivePlanning = ((model, n2, gas) => {
 
   return Object.freeze({
     comparisonDensity,
+    intervalVersion: intervals?.version === 1 ? 1 : 0,
     warning,
     starting,
     context,
@@ -401,5 +521,10 @@ const DivePlanning = ((model, n2, gas) => {
   typeof module !== 'undefined' ? require('./exposure.js') : DiveExposure,
   typeof module !== 'undefined' ? require('./nitrogen.js') : Nitrogen,
   typeof module !== 'undefined' ? require('./gas.js') : GasExample,
+  typeof module !== 'undefined'
+    ? require('./intervals.js')
+    : typeof DiveIntervals === 'undefined'
+      ? null
+      : DiveIntervals,
 );
 if (typeof module !== 'undefined') module.exports = DivePlanning;

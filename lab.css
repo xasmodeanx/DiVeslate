@@ -91,6 +91,23 @@
 .study-actions .button {
   width: 100%;
 }
+.study-actions .button:disabled {
+  background: #0c1b28;
+  color: #94a6b4;
+  border-color: #283d4c;
+  opacity: 1;
+}
+@media (max-width: 520px) {
+  .lab-stage .calc-preview.preview-caution {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px;
+    gap: 12px;
+  }
+  .lab-stage .calc-preview.preview-caution .button {
+    width: 100%;
+  }
+}
 .lab-controls .math-note {
   margin-top: 3px;
 }

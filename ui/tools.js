@@ -388,7 +388,8 @@
       );
     if (id === 'ndl')
       list.push(
-        grid(depth(), o2(21)),
+        depth(),
+        grid(o2(21), he()),
         grid(n('downMMin', 'Descent rate', seed.downMMin ?? 18, 'speed'), speed()),
         n(
           'gfHigh',
@@ -775,7 +776,7 @@
       refs = ['pressure', 'altitude'];
     } else if (id === 'ndl') {
       const input = { ...v, gfLow: Math.min(v.gfHigh, 30), history: 'equilibrium' };
-      const x = T.ndl(input);
+      const x = DS.fields.study('ndl', input);
       name = 'No-stop model estimate';
       value =
         x.status === 'capped'
@@ -783,12 +784,15 @@
           : x.limitMin === null
             ? 'No whole minute'
             : x.limitMin + ' min';
-      subtitle = 'Time from the start of descent. ZH-L16C at a constant high GF for direct ascent.';
+      subtitle =
+        'Time from the start of descent. ZH-L16C at a constant high GF for direct ascent on ' +
+        DivePlanning.readableMix(v.mix) +
+        '.';
       extra(
         ['Descent', number(x.descentMin, 'min')],
         ['At depth', x.levelMin == null ? 'Unresolved' : number(x.levelMin, 'min')],
         [
-          'First failed time',
+          'Start of first failed ascent',
           Number.isFinite(x.firstFailMin) ? number(x.firstFailMin, 'min') : 'Beyond search',
         ],
         ['ppO₂ at depth', pressureText(x.ppO2Ata, x.ppO2Ata < 0.16 ? 0.16 : 1.4)],
@@ -804,12 +808,31 @@
       );
       note(
         'How the boundary is found',
-        'The calculation checks the model during direct ascent on the same mix, then adds another whole minute of elapsed bottom time. The search ends at the first failure or 360 minutes.',
+        'The model tests a direct ascent on the same mix at arrival, then at each whole minute from the start of descent. The search ends at the first failure or 360 minutes.',
       );
+      if (x.witness) {
+        const at = x.witness.afterMin;
+        const position =
+          at === 0
+            ? 'at the start of that ascent'
+            : x.witness.atSurface
+              ? 'at the surface'
+              : (at < 0.01 ? 'less than 0.01 min' : number(at, 'min')) + ' into that ascent';
+        note(
+          'What failed',
+          'For an ascent starting at ' +
+            number(x.firstFailMin, 'min') +
+            ', tissue ' +
+            x.limitingCompartment +
+            ' exceeded its model limit ' +
+            position +
+            '. The crossing could have started earlier. The model uses 16 numbered tissues to represent gas uptake and release at different rates.',
+        );
+      }
       if (x.status === 'on arrival')
         warn(
           'No hold to compare',
-          'The direct ascent check already fails at arrival. The profile lab requires time at depth. Change the study before comparing.',
+          'An ascent that starts as soon as the descent ends fails this check. The profile lab requires time at depth.',
         );
       else {
         const capped = x.status === 'capped';
@@ -822,7 +845,7 @@
                 ' minutes. The lab opens that same elapsed time. The no-stop boundary is unknown.'
             : 'The lab opens ' +
                 bottomMin +
-                ' minutes, the first time that failed the direct ascent comparison, so you can inspect the modeled stops.',
+                ' minutes. Inspect this profile in the lab. A stop table is withheld if the model finds a crossing or cannot finish its checks.',
         );
         links.push(
           btn(

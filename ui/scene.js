@@ -12,7 +12,9 @@
     if (loading) return loading;
     const script = (file) =>
       new Promise((resolve, reject) => {
-        const tag = el('script', { src: 'vendor/' + file });
+        const src = DS.publicAsset?.('vendor/' + file);
+        if (!src) return reject(Error('Renderer unavailable'));
+        const tag = el('script', { src });
         tag.onload = resolve;
         tag.onerror = () => {
           tag.remove();
@@ -266,10 +268,15 @@
           down = [x - w / 2, y + space],
           right = [x + space, y - h / 2],
           left = [x - w - space, y - h / 2];
-        const candidates = side === 'top' ? [up, down, right, left] : [right, left, up, down];
+        const candidates = {
+          top: [up, down, right, left],
+          bottom: [down, right, left, up],
+          right: [right, left, up, down],
+          left: [left, up, down, right],
+        };
         let cost = Infinity,
           best;
-        for (const [i, [a, b]] of candidates.entries()) {
+        for (const [i, [a, b]] of (candidates[side] || candidates.right).entries()) {
           const u = clamp(a, 6, width - w - 6),
             v = clamp(b, 6, height - h - 6);
           const overlap = taken.some(

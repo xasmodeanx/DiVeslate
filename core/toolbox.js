@@ -263,6 +263,12 @@ const DiveTools = ((gas, profile, estimates, model, planning) => {
       ambientBar: estimateBar * ratio,
     };
   }
+  // Older schedule readers cannot attest to the whole leg. Keep other calculators usable.
+  const checked = (method) => (input) => {
+    if (planning?.intervalVersion !== 1)
+      reject('The interval check is unavailable. Reload this edition before studying a profile.');
+    return planning[method](input);
+  };
   const handlers = Object.freeze({
     pressure,
     oxygen,
@@ -275,8 +281,8 @@ const DiveTools = ((gas, profile, estimates, model, planning) => {
     cylinder,
     reserve,
     altitude,
-    ndl: planning.noStop,
-    plan: planning.plan,
+    ndl: checked('noStop'),
+    plan: checked('plan'),
   });
   return Object.freeze({
     ...handlers,
@@ -293,6 +299,10 @@ const DiveTools = ((gas, profile, estimates, model, planning) => {
   typeof module !== 'undefined' ? require('./profile.js') : DiveProfile,
   typeof module !== 'undefined' ? require('./estimates.js') : QuickEstimates,
   typeof module !== 'undefined' ? require('./exposure.js') : DiveExposure,
-  typeof module !== 'undefined' ? require('./planning.js') : DivePlanning,
+  typeof module !== 'undefined'
+    ? require('./planning.js')
+    : typeof DivePlanning === 'undefined'
+      ? null
+      : DivePlanning,
 );
 if (typeof module !== 'undefined') module.exports = DiveTools;

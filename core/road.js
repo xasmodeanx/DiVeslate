@@ -4,7 +4,7 @@ const DiveJourney = ((M, P) => {
   'use strict';
   const { bounded, reject, rest, ceiling, advance, atmosphere } = M;
   const disclaimer =
-    'Pressure comparison only. A positive margin cannot clear the drive. No safe departure time is calculated.';
+    'Pressure comparison only. Road readings are sampled up to 15 seconds apart. Values between samples can differ. A positive margin cannot clear the drive. No safe departure time is calculated.';
   /** Keep route edits, but never carry a confirmation or start elevation across origins. */
   function bindRoute(previous, origin, elevationM) {
     const old = previous?.origin;
@@ -20,6 +20,7 @@ const DiveJourney = ((M, P) => {
   /** Replay owner-specified exposures. Every leg has a duration, end depth and analysed gas. */
   function exposures(profile) {
     const site = M.water(profile);
+    if (!P) reject('The exposure model is unavailable. Reload this edition before comparing histories.');
     let state = P.starting(profile.history, site.stationBar);
     if (!Array.isArray(profile.legs) || profile.legs.length < 2 || profile.legs.length > 50000)
       reject('Supply each exposure and the return to the surface.');
@@ -212,6 +213,10 @@ const DiveJourney = ((M, P) => {
   return Object.freeze({ disclaimer, bindRoute, exposures, approach, route, study });
 })(
   typeof module !== 'undefined' ? require('./exposure.js') : DiveExposure,
-  typeof module !== 'undefined' ? require('./planning.js') : DivePlanning,
+  typeof module !== 'undefined'
+    ? require('./planning.js')
+    : typeof DivePlanning === 'undefined'
+      ? null
+      : DivePlanning,
 );
 if (typeof module !== 'undefined') module.exports = DiveJourney;

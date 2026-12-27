@@ -328,6 +328,7 @@
       ...DiveCatalog.map((s) => [s.id, s.name + ' · example']),
       ['custom', 'Custom pressure'],
     ];
+    extra = extra && typeof DivePlanning !== 'undefined';
     if (extra) entries.push(['reference', 'Reference case · 0.09985 bar/m']);
     const selection = source.site || 'sea';
     const update = (value) => {
@@ -421,7 +422,17 @@
   window.addEventListener('hashchange', () => {
     if (next && location.hash !== '#' + next.path) next = null;
   });
+  /** Reject a stale numerical result before creating any downstream action. */
+  function study(method, input) {
+    const value = DiveTools[method](input);
+    if ((method === 'plan' ? value?.audit?.coverage?.version : value?.intervalVersion) !== 1)
+      throw RangeError(
+        'The interval check is unavailable. Reload this edition before studying a profile.',
+      );
+    return value;
+  }
   DS.fields = {
+    study,
     pressureText,
     label,
     display,

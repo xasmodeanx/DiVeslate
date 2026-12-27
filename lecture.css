@@ -490,6 +490,18 @@
     display: block;
   }
 }
+/* Reserve the complete question and starting picture above the lesson
+   controls on a short phone. Keep the reading size and allow text zoom. */
+@media (max-width: 490px) and (max-height: 615px) {
+  .project-material .original-slide {
+    padding: 9px 5cqw;
+    gap: 9px;
+  }
+  .project-material .slide-art {
+    width: min(100%, 42dvh);
+    justify-self: center;
+  }
+}
 @media (max-height: 530px) and (orientation: landscape) {
   .lecture-top,
   .lecture-bottom {
@@ -528,7 +540,7 @@
   }
   .project-extra .model-stage,
   .project-extra .demo-visual:has(.demo-readings) .model-stage {
-    height: 225px;
+    height: var(--short-stage, 225px);
   }
   .project-extra .experiment {
     grid-template-columns: minmax(0, 1.36fr) minmax(260px, 1fr);

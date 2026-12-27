@@ -44,10 +44,20 @@ globalThis.DS = (() => {
     return svg;
   }
 
+  /** Only build-listed dashboard artwork and renderer scripts can load by URL. */
+  function publicAsset(path) {
+    const keys = globalThis.DiveAssetVersions;
+    if (!publicMode || !keys || !Object.hasOwn(keys, path)) return null;
+    if (!/^(?:assets\/[a-z0-9-]+\.(?:svg|webp)|vendor\/(?:three\.min|OrbitControls)\.js)$/.test(path))
+      return null;
+    const key = keys[path];
+    return typeof key === 'string' && /^[a-f0-9]{16}$/.test(key) ? path + '?ds=' + key : null;
+  }
+
   /** Public assets use relative URLs on Pages. The private file resolves only embedded resources. */
   function asset(name) {
     if (!/^[a-z0-9-]+\.(svg|webp)$/.test(name)) throw Error('Unknown asset');
-    return !publicMode ? globalThis.DiveArtwork?.[name] || '' : 'assets/' + name;
+    return !publicMode ? globalThis.DiveArtwork?.[name] || '' : publicAsset('assets/' + name);
   }
   const box = (cls, ...items) => el('div', { class: cls }, ...items);
   const text = (value, cls = '') => el('span', { class: cls }, value);
@@ -263,7 +273,11 @@ globalThis.DS = (() => {
       };
       if (!Object.hasOwn(offsets, event.key)) return;
       event.preventDefault();
-      move(Math.min(count - 1, Math.max(0, current() + offsets[event.key])));
+      // A preset can sit between ticks. The next key should reach the
+      // adjacent tick in that direction without skipping it.
+      const delta = offsets[event.key];
+      const at = delta > 0 ? Math.floor(current()) : Math.ceil(current());
+      move(Math.min(count - 1, Math.max(0, at + delta)));
     });
   }
   return {
@@ -272,6 +286,7 @@ globalThis.DS = (() => {
     text,
     icon,
     asset,
+    publicAsset,
     btn,
     link,
     tool,

@@ -3,10 +3,9 @@
   'use strict';
   const { el, box, text, btn, link, tool, heading, callout, icon, select, fmt } = DS;
   const { quantity: q, stat, form, send } = DS.fields;
-  const { table, title, pct, minute, bar } = DS.modelView;
+  const { table, title, pct, minute, bar, margin: signed } = DS.modelView;
   const station = (p) => p.surface.ambientBar;
   const who = (i) => 'Diver ' + (i + 1);
-  const signed = (x) => (x > 0 ? '+' : '') + fmt(x, 4) + ' bar';
   const colors = ['#62e6d3', '#f9b573', '#acacfd', '#df89bd', '#83c7ff', '#d0eb96'];
   const home = () => link('Profile lab', '#lab', 'arrow-left', 'more');
   function example(presets) {
@@ -19,7 +18,7 @@
         bottomMin: 25,
         history: 'equilibrium',
       };
-      const plan = DivePlanning.plan(input);
+      const plan = DS.fields.study('plan', input);
       return {
         surface: plan.final,
         site: 'custom',
@@ -171,7 +170,13 @@
     host.append(
       box(
         'result-lead road-margin',
-        text(isExample ? 'Fictional group · study' : 'Selected delay · model only', 'eyebrow'),
+        text(
+          (isExample ? 'Fictional group · ' : '') +
+            'Selected delay · ' +
+            minute(study.waitMin) +
+            ' · model only',
+          'eyebrow',
+        ),
         el('strong', {}, signed(study.worst.marginBar)),
         el(
           'p',
@@ -190,7 +195,7 @@
         el(
           'p',
           {},
-          'Subtract the model limit at the selected gradient factor from ambient pressure. A negative value means at least one simulated tissue exceeds that limit.',
+          'Subtract the model limit at the selected gradient factor from ambient pressure. A negative margin means at least one simulated tissue exceeds that limit. A negative tissue GF means the inert gas pressure in that tissue is below ambient pressure.',
         ),
       ),
       box(
@@ -219,7 +224,7 @@
         ),
         table(
           'Individual histories at the selected delay',
-          ['Diver', 'At departure', 'Minimum margin', 'Point on drive', 'At destination'],
+          ['Diver', 'At departure', 'Lowest sampled margin', 'Point on drive', 'At destination'],
           divers.map((d, i) => [
             who(i),
             minute(d.elapsedAtDepartureMin),
@@ -237,17 +242,17 @@
         ),
         callout(
           'Model comparison only',
-          'No row tells you when it’s safe to leave. The lowest margin can occur before you reach the destination.',
+          'No row tells you when it’s safe to leave. The lowest sampled margin may come before the destination. The peak GF may belong to another diver. Values between samples can differ.',
           'warn',
         ),
         table(
-          'Additional delay, smallest margin and highest gradient factor',
+          'Additional delay, lowest sampled margin and highest sampled GF',
           [
             'Delay',
             'Diver at minimum',
             'Margin',
             'Time at minimum',
-            'Peak GF',
+            'Highest sampled GF',
             'Diver at peak',
             'Time at peak',
           ],
@@ -314,7 +319,31 @@
     function open() {
       cancel();
       root.replaceChildren();
-      const session = group.people.length ? group : example(presets);
+      let session;
+      try {
+        session = group.people.length ? group : example(presets);
+        // A retained profile could have come from an earlier editor or chart.
+        for (const person of session.people) {
+          if (!person.dives?.length || person.dives.some((d) => d.plan?.audit?.coverage?.version !== 1))
+            throw RangeError(
+              'The interval check is unavailable. Reload this edition before studying a profile.',
+            );
+        }
+        if (typeof signed !== 'function')
+          throw RangeError(
+            'The road readings are unavailable. Reload this edition before comparing delays.',
+          );
+      } catch (error) {
+        root.append(
+          home(),
+          callout(
+            'No route comparison',
+            error instanceof RangeError ? error.message : 'This profile is unavailable.',
+            'warn',
+          ),
+        );
+        return;
+      }
       const demo = !!session.example;
       const people = session.people;
       const first = people[0].dives[0].input;
@@ -645,7 +674,10 @@
           results.replaceChildren();
           cleanup = view(results, study, demo, selection);
           indicators.textContent =
-            (demo ? 'Example margin · ' : 'Model margin · ') +
+            (demo ? 'Example · ' : '') +
+            'Selected delay · ' +
+            minute(study.waitMin) +
+            ' · lowest sampled margin · ' +
             signed(study.worst.marginBar) +
             '. This cannot tell you when it’s safe to leave.';
         } catch (error) {
@@ -715,7 +747,7 @@
         callout(
           demo ? 'Fictional group and road' : 'Model study · this tab only',
           demo
-            ? 'These are invented dives, elevations and travel times. The comparison cannot tell you when to leave. To use your own assumptions, start with a profile.'
+            ? 'This example uses two invented profiles. Your draft is separate. The elevations and times are fictional. No comparison can tell you when to leave.'
             : 'Review the complete route and each history. No verified road or destination is filled in. Closing this tab clears the study. A model cannot determine whether the group can safely drive.',
           'warn',
         ),

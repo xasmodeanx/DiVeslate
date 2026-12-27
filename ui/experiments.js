@@ -67,7 +67,7 @@
       set(Number((low + Math.min(moves, Math.max(0, i)) * step).toFixed(9)));
       change(value);
     }
-    DS.steps(slider, moves + 1, () => Math.round((value - low) / step), apply);
+    DS.steps(slider, moves + 1, () => Number(((value - low) / step).toFixed(7)), apply);
     slider.oninput = () =>
       apply(Math.round((moves * (+slider.value - slider.min)) / (slider.max - slider.min)));
     update();
@@ -90,7 +90,11 @@
     const detail = box('demo-detail');
     const frame = box('experiment', visual, box('demo-main', controls, detail));
     parent.replaceChildren(frame);
-    const dispose = DS.scene.start(visual, spec.description, (stage) => {
+    // These controls can outlive a lost graphics context. A retry attaches
+    // a new illustration to the same question and current measurements.
+    const activity = spec.prepare?.(controls, detail);
+    function draw(stage) {
+      if (activity) return activity.attach(stage);
       controls.replaceChildren();
       detail.replaceChildren();
       const off = spec.view(stage, controls, detail);
@@ -99,12 +103,35 @@
         controls.replaceChildren();
         detail.replaceChildren();
       };
-    });
+    }
+    let dispose;
+    try {
+      dispose = DS.scene.start(visual, spec.description, draw);
+    } catch {
+      // A missing scene script fails before a graphics retry can start.
+      // Keep the written controls and their cleanup owned by this frame.
+      visual.replaceChildren(
+        DS.callout(
+          '3D view unavailable',
+          DS.privateMode || document.documentElement.dataset.mode === 'presentation'
+            ? 'Continue without the model or reopen a complete offline copy.'
+            : 'The viewer did not load. Reload this page to try again.',
+          'warn',
+        ),
+      );
+    }
     const close = () => {
-      dispose();
-      frame.remove();
+      try {
+        dispose?.();
+      } finally {
+        activity?.dispose();
+        frame.remove();
+      }
     };
-    close.suspend = dispose.suspend;
+    close.suspend = (paused) => {
+      activity?.suspend(paused);
+      dispose?.suspend(paused);
+    };
     return close;
   }
   DS.experiments = { experiments, register, choices, range, note, mount };

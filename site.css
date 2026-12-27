@@ -1271,8 +1271,10 @@ body:has(dialog[open]) {
   *,
   *::before,
   *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
+    /* Setting a duration on every element would start new transitions
+       on responsive widths and margins during a phone rotation. */
+    animation: none !important;
+    transition: none !important;
     scroll-behavior: auto !important;
   }
 }
