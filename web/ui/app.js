@@ -314,7 +314,28 @@
     document.title = label + ' · DiveSlate';
     crumbs.replaceChildren(icon(shape, 21), text(label));
     try {
-      DS.pages.get(path)(root, path === key ? tail : []);
+      // Check the loaded calculation contract here too. A previous editor
+      // can bypass the guards in the current input and result views.
+      const study = key === 'lab' || (key === 'tools' && tail[0] === 'ndl');
+      if (study && (typeof DivePlanning === 'undefined' || DivePlanning?.intervalVersion !== 1)) {
+        const road = key === 'lab' && tail[0] === 'road';
+        root.append(
+          box(
+            'stack',
+            DS.heading(
+              'Model study',
+              road ? 'Road study' : key === 'lab' ? 'Profile lab' : 'No-stop study',
+              'This page needs the shared calculation engine.',
+            ),
+            DS.callout(
+              road ? 'No route comparison' : 'No result',
+              'The interval check is unavailable. Reload this edition before studying a profile.',
+              'warn',
+            ),
+            box('actions', link('Toolbox', '#tools', 'calculator')),
+          ),
+        );
+      } else DS.pages.get(path)(root, path === key ? tail : []);
     } catch {
       DS.clear();
       root.replaceChildren(

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // DS-REQ-021/023/060-065/070-072. Local interface to the same modules used by the dashboard.
 'use strict';
+const { studyText, failureText } = require('./study-text.cjs');
 const tools = require('../planners/shared/src/toolbox.js');
 const road = require('../planners/shared/src/road.js');
 const planning = require('../planners/shared/src/planning.js');
@@ -112,12 +113,9 @@ function evaluate(name, input) {
 }
 function human(reply) {
   if (!reply.ok) return 'No result · ' + reply.error;
+  const study = studyText(reply);
+  if (study) return study;
   const readable = Object.entries(reply.result).map(([key, value]) => {
-    if (key === 'stops')
-      return (
-        'Stops in metres and minutes · ' +
-        (value.map((s) => s.depthM + ' m × ' + s.minutes + ' min').join(', ') || 'none')
-      );
     if (Array.isArray(value) && value.length > 12) return key + ' · ' + value.length + ' rows (see JSON)';
     return (
       key + ' · ' + (typeof value === 'number' ? Number(value.toPrecision(10)) : JSON.stringify(value))
@@ -152,9 +150,10 @@ async function main(args) {
   } catch (error) {
     const response = {
       ok: false,
+      ...(['interval-crossing', 'interval-unresolved'].includes(error?.code) ? { code: error.code } : {}),
       error: error instanceof RangeError ? error.message : 'Supply a valid JSON input. See --example.',
     };
-    console.log(mode ? human(response) : JSON.stringify(response));
+    console.log(mode ? failureText(response, error) : JSON.stringify(response));
     process.exitCode = 1;
   }
 }

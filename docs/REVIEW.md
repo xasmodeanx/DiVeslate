@@ -37,7 +37,7 @@ Allow extra time for the spring model under software rendering. A missing render
 
 ## Comparisons
 
-The independent [model comparison](MODEL.md#numerical-comparison) requires DecoTengu 0.14.1 in the active environment. Check the number of comparisons and the maximum deviation along with the process status.
+The independent [model comparison](MODEL.md#numerical-comparison) requires DecoTengu 0.14.1 in the active environment. Check the number of comparisons and the maximum deviation along with the process status. In addition to scheduled stops and exposure histories, review `sensitivityChecks`, `coveredLegs`, `referenceIntervals`, `directAscents`, `directWitnesses` and `cappedSearches`. Each search should end in one witnessed failure or one cap. Use [the independent sign cases](../tests/test_intervals.py) with the Python unit suite. Those cases need Python and Node, and run independently of the optional comparison package.
 
 ```sh
 python3 -IB tests/validate_model.py --full
@@ -78,8 +78,9 @@ Review every difference. Reject unexplained package, license, icon, byte or loca
 
 1. Test the exact candidate in a fresh checkout. Review paths, stage only product sources and scan all proposed files and outgoing history for sensitive material. Ensure the package manifest accounts for every public file. The owner workspace, raw data, indexes, exports and tests must stay out of the published site.
 2. Build from the verified source and compare the manifest with the reviewed inventory. Serve only the contents of `dist` at the case-sensitive project path `/DiVeslate/`. Keep `.nojekyll`. Preserve the previous source and site revisions.
-3. Fetch the served manifest. Hash each public file and compare it with both the local manifest and local bytes. Exercise the root, each site, a synthetic invitation, a tool and a lesson in a clean browser. Repeat a returning visit after replacing the build. Never enter private data in a public test.
-4. On a failed deployment, check which files and revision are actually served. Restore the previous verified build in a new deployment if needed. Keep history intact. A first publication has no earlier public version. Withhold a broken first build until a verified replacement is ready. Never test recovery by downgrading a live owner file.
+3. Publish the classroom and return checks from the same reviewed build. Fetch the served manifest. Compare every served file with both the local manifest and the local bytes. In a clean browser open the dashboard, a tool and all three sites. Create and preview a fictional outing at each site. In a separate phone session open the received links in order A, B, C, A, then try damaged and wrong-site links. Check the [guest expectations](engineering/VERIFICATION.md#verification-cases) for DS-T011. Repeat on a physical phone for participant acceptance.
+4. Open a new light or balance lesson. Show the prediction, reveal its illustration and return to the question. Follow the synthetic [crossing between samples](../tests/qa-browser/integrated/lab.test.cjs) test through the edit to 14.6734 minutes in a fresh browser and again after reloading a returning visit. Require the warning, no stop table and no transfer to the road study. A previously open document can retain old calculations until refreshed. Never enter private data in public tests.
+5. On a failed deployment identify the revision and files actually served. Preserve history. Recover using a new deployment of a verified compatible build. Exclude versions affected by [DS-F38](engineering/VERIFICATION.md#findings-and-gaps), including the initial release. If no suitable build exists, stop the release and prepare an authorized correction. Verify the public bytes and journeys again before announcing recovery. Never downgrade a live owner file to test recovery.
 
 ## Human review
 

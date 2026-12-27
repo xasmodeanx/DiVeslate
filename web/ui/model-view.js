@@ -3,7 +3,8 @@
   'use strict';
   const { el, box, text, fmt, callout, select } = DS;
   const { quantity: q, stat, display, label } = DS.fields;
-  const { readableMix, warning } = DivePlanning;
+  const planner = typeof DivePlanning === 'undefined' ? null : DivePlanning;
+  const { readableMix, warning } = planner || {};
   const phases = {
     start: 'At the surface',
     descent: 'Descend',
@@ -18,7 +19,14 @@
     return Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
   };
   const bar = (value) => fmt(value, 3) + ' bar';
-  const pct = (value) => fmt(value * 100, 1) + '%';
+  // A whole signed reading can disappear at normal display precision.
+  function reading(value, digits) {
+    if (value === 0) return '0';
+    if (Math.abs(value) < 10 ** -digits) return String(Number(value.toPrecision(3)));
+    return fmt(value, digits);
+  }
+  const margin = (value) => (value > 0 ? '+' : '') + reading(value, 4) + ' bar';
+  const pct = (value) => reading(value * 100, 1) + '%';
   const minute = (value) => fmt(value, 2) + ' min';
   const title = (name, description) =>
     box(
@@ -206,7 +214,12 @@
   }
   /** Keep a bounded trace for visual inspection. Use original steps for timing and all stop values. */
   function profile(host, plan) {
-    const trace = DivePlanning.replay(plan, Math.max(4, Math.ceil((plan.runtimeMin * 60) / 1200)));
+    // Older editors could call the renderer with a schedule checked only at samples.
+    if (!planner || plan?.audit?.coverage?.version !== 1)
+      throw RangeError(
+        'The interval check is unavailable. Reload this edition before studying a profile.',
+      );
+    const trace = planner.replay(plan, Math.max(4, Math.ceil((plan.runtimeMin * 60) / 1200)));
     const samples = trace.points;
     let index = samples.findLastIndex((p) => p.timeMin <= plan.leaveBottomMin + 1e-8);
     const switcher = select(
@@ -381,6 +394,11 @@
       box(
         'panel stack',
         title('Ascent study', warning),
+        el(
+          'p',
+          { class: 'footnote' },
+          'The plot shows selected moments. The model checks the intervals between them for each ascent and stop.',
+        ),
         stopsTable(plan, seek),
         el(
           'details',
@@ -416,7 +434,7 @@
             bar(plan.stationBar) +
             ' absolute · ' +
             fmt(plan.density, 2) +
-            ' kg/m³. Descent included. The ascent is sampled at intervals of 3 seconds or less.',
+            ' kg/m³. Descent included. The separate calculation covers all ascents, stops and shallower level holds. Numerical tolerance 0.00000001 bar. This cannot establish dive safety.',
         ),
       ),
     );
@@ -434,5 +452,5 @@
       DS.link('No-stop study', '#tools/ndl', 'timer'),
     );
   }
-  DS.modelView = { profile, table, title, pct, bar, minute, time, sampleControl };
+  DS.modelView = { profile, table, title, pct, bar, margin, minute, time, sampleControl };
 })();

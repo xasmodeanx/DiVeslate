@@ -3,28 +3,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { app, fixture, fits } = require('./fixture.cjs');
-function controls(page) {
-  const button = (name) => page.getByRole('button', { name, exact: true });
-  const field = (id) => page.locator('main [name="' + id + '"]');
-  const ready = () => page.locator('.run-summary').waitFor();
-  const measured = () => page.locator('.road-chart canvas').waitFor();
-  const result = page.locator('.lab-results .result-lead');
-  const set = async (ids) => {
-    for (const [name, value] of Object.entries(ids)) await field(name).first().fill(String(value));
-  };
-  async function waypoints() {
-    await field('afterMin').nth(0).fill('30');
-    await field('elevationM').nth(0).fill('9600');
-    await field('afterMin').nth(1).fill('65');
-    await field('elevationM').nth(1).fill('7900');
-  }
-  async function confirm() {
-    await field('historyComplete').check();
-    await field('routeComplete').check();
-    await measured();
-  }
-  return { button, field, ready, measured, result, set, waypoints, confirm };
-}
+const { controls, crossingProfile, rejectGroupEdit } = require('./interval-study.cjs');
 
 for (const w of [390, 1440]) {
   test(
@@ -382,5 +361,241 @@ test('profile corrections target the earlier station and the exact travel or asc
   await oxygen.nth(2).fill(original);
   await ready();
   assert.equal(await page.locator('[aria-invalid=true]').count(), 0);
+  await fits(page);
+});
+
+for (const width of [320, 1366]) {
+  test(
+    'a ceiling crossing between samples withdraws the stop table and transfers at ' + width,
+    async (t) => {
+      const { page } = await fixture(t, width, width === 320 ? 568 : 850);
+      const { button, field, ready, set } = controls(page);
+      await page.goto(app + '#lab');
+      await crossingProfile(page);
+      const transfer = button('Add diver to road study'),
+        repeat = button('Add a repeat dive');
+      assert.equal(await transfer.isDisabled(), false);
+      await set({ bottomMin: 14.6734 });
+      const tables = page.locator('.lab-results table, .lab-results canvas, .run-summary');
+      assert.equal(await tables.count(), 0);
+      assert.equal(await repeat.isDisabled(), true);
+      assert.equal(await transfer.isDisabled(), true);
+      const error = page
+        .locator('.tool-preview')
+        .filter({ hasText: 'crossed the model ceiling during the stop' });
+      await error.waitFor({ state: 'attached' });
+      const status = page
+        .getByRole('status')
+        .filter({ hasText: 'crossed the model ceiling during the stop' });
+      assert.equal(await status.count(), 1);
+      assert.match(await status.ariaSnapshot(), /No stop table/);
+      if (width <= 860) {
+        assert.equal(await error.isVisible(), true);
+        assert.equal(await button('View profile').count(), 0);
+        await button('Review inputs').click();
+        assert.equal(
+          await page
+            .locator('.lab-controls h2')
+            .first()
+            .evaluate((h) => h === document.activeElement),
+          true,
+        );
+      }
+      const visible = page.locator('.lab-results').getByText(/crossed the model ceiling during the stop/);
+      await visible.waitFor();
+      assert.match(await visible.innerText(), /No stop table.*draft stays out/);
+      assert.equal(await page.getByRole('link', { name: 'Road study · example' }).count(), 1);
+      assert.equal(await tables.count(), 0);
+      assert.equal(await transfer.isDisabled(), true);
+      assert.equal(await repeat.isDisabled(), true);
+      assert.equal(await field('bottomMin').inputValue(), '14.6734');
+      await fits(page);
+      await page.locator('[data-unit=US]').first().click();
+      await visible.waitFor();
+      assert.equal(await tables.count(), 0);
+      await set({ bottomMin: 14.6724 });
+      await ready();
+      assert.equal(await transfer.isDisabled(), false);
+      assert.equal(await repeat.isDisabled(), false);
+      assert.equal(await error.count(), 0);
+      if (width <= 860) {
+        await button('View profile').click();
+        assert.ok(await page.locator('.lab-results').evaluate((node) => node === document.activeElement));
+      }
+      await fits(page);
+    },
+  );
+}
+
+for (const variant of ['absent', 'earlier planner', 'missing planner', 'budget']) {
+  test('an interval check cannot publish a substitute study · ' + variant, async (t) => {
+    const { page, context } = await fixture(t, 390, 760, {
+      allowed: (s) => /^Failed to load resource: net::ERR_FAILED/.test(s),
+    });
+    if (variant === 'absent')
+      await context.route(/\/core\/intervals\.js(?:\?|$)/, (route) => route.abort('failed'));
+    if (variant === 'missing planner')
+      await context.route(/\/core\/planning\.js(?:\?|$)/, (route) => route.abort('failed'));
+    if (variant === 'earlier planner') {
+      const source = require('node:fs').readFileSync(
+        require('node:path').resolve(__dirname, '../../../dist/core/planning.js'),
+        'utf8',
+      );
+      const earlier = source.replace(/intervalVersion: intervals\?\.version === 1 \? 1 : 0,/, '');
+      assert.notEqual(earlier, source);
+      await context.route(/\/core\/planning\.js(?:\?|$)/, (route) =>
+        route.fulfill({ contentType: 'text/javascript', body: earlier }),
+      );
+    }
+    if (variant === 'budget')
+      await context.route(/\/core\/intervals\.js(?:\?|$)/, (route) =>
+        route.fulfill({
+          contentType: 'text/javascript',
+          body: "const DiveIntervals={version:1,session:()=>({check:()=>({status:'unresolved',why:'budget'})})};",
+        }),
+      );
+    const message = variant === 'budget' ? /could not resolve/ : /interval check is unavailable/;
+    await page.goto(app + '#lab');
+    const { button, field } = controls(page);
+    if (variant === 'budget') {
+      await page.locator('.lab-results').getByText(message).waitFor();
+      assert.equal(await button('Add diver to road study').isDisabled(), true);
+      assert.equal(await button('Add a repeat dive').isDisabled(), true);
+    } else {
+      await page.locator('main').getByText(message).waitFor();
+      assert.equal(await button('Add diver to road study').count(), 0);
+      assert.equal(await button('Add a repeat dive').count(), 0);
+    }
+    assert.equal(await page.locator('.run-summary').count(), 0);
+    await page.goto(app + '#lab/road');
+    await page.getByText('No route comparison', { exact: true }).waitFor();
+    assert.equal(await page.locator('.road-chart').count(), 0);
+    await page.goto(app + '#tools/ndl');
+    if (variant === 'budget') {
+      await field('he').fill('10');
+    }
+    await page
+      .locator(variant === 'budget' ? '.calc-output' : 'main')
+      .getByText(message)
+      .waitFor();
+    assert.equal(await page.locator('[data-answer]').count(), 0);
+    assert.equal(await button(/Inspect .* in profile lab/).count(), 0);
+    await page.goto(app + '#tools/mod');
+    await page.locator('[data-answer=mod]').waitFor();
+    await page.goto(app + '#teach/boyle');
+    await button('Start lesson').click();
+    await button('End lesson').click();
+  });
+}
+
+test('helium stays with the direct ascent comparison and the first failed ascent start', async (t) => {
+  const { page } = await fixture(t, 390, 780);
+  const { button, field, ready, set } = controls(page);
+  await page.goto(app + '#tools/ndl');
+  await page.locator('[data-unit=SI]').first().click();
+  await set({ depthM: 26, he: 35, o2: 21, downMMin: 18, upMMin: 9, gfHigh: 85 });
+  const x = page.locator('[data-answer=ndl]');
+  assert.equal(await x.innerText(), '17 min');
+  const panel = page.locator('.calc-output');
+  assert.match(await panel.innerText(), /Tx 21\/35/);
+  assert.match(await panel.innerText(), /at 18 min, tissue 4 exceeded its model limit at the surface/);
+  const open = button('Inspect 18 min in profile lab');
+  assert.equal(await open.isVisible(), true);
+  await field('he').fill('81');
+  assert.equal(await x.count(), 0);
+  assert.equal(await open.count(), 0);
+  await field('he').fill('35');
+  await open.click();
+  await ready();
+  assert.equal(await field('bottomMin').first().inputValue(), '18');
+  assert.equal(await field('he').first().inputValue(), '35');
+  assert.equal(await field('o2').first().inputValue(), '21');
+  assert.equal(await field('depthM').first().inputValue(), '26');
+  assert.match(await page.locator('.lab-results').innerText(), /separate calculation/);
+  await fits(page);
+});
+test('a rejected study edit preserves the prior diver and route for explicit review', async (t) => {
+  const { page } = await fixture(t, 390, 844);
+  await page.goto(app + '#lab');
+  await rejectGroupEdit(page);
+  await fits(page);
+});
+
+for (const target of ['chart', 'road']) {
+  test('a stale editor cannot present unchecked results in the ' + target, async (t) => {
+    const { page, context } = await fixture(t, 390, 780);
+    const original = require('node:fs').readFileSync(
+      require('node:path').resolve(__dirname, '../../../dist/ui/lab.js'),
+      'utf8',
+    );
+    const older =
+      target === 'chart'
+        ? original.replace(
+            "const plan = DS.fields.study('plan', input);",
+            'const plan = {...P.plan(input), audit:{}};',
+          )
+        : original.replace(
+            'dives: [...history, current],',
+            'dives: [{...current,plan:{...current.plan,audit:{}}},current],',
+          );
+    assert.notEqual(older, original);
+    await context.route(/\/ui\/lab\.js(?:\?|$)/, (route) =>
+      route.fulfill({ contentType: 'text/javascript', body: older }),
+    );
+    await page.goto(app + '#lab');
+    const { button, ready } = controls(page);
+    if (target === 'chart') {
+      await page
+        .locator('.lab-results')
+        .getByText(/interval check is unavailable/)
+        .waitFor();
+      assert.equal(await button('Add diver to road study').isDisabled(), true);
+      assert.equal(await page.locator('.lab-results table,.lab-results canvas,.run-summary').count(), 0);
+      assert.doesNotMatch(await page.locator('main').innerText(), /model checks the intervals/);
+    } else {
+      await ready();
+      await button('Add diver to road study').click();
+      await page.getByText('No route comparison', { exact: true }).waitFor();
+      await page
+        .locator('main')
+        .getByText(/interval check is unavailable/)
+        .waitFor();
+      assert.equal(await page.locator('[name=historyComplete],.road-chart').count(), 0);
+    }
+    await fits(page);
+  });
+}
+test('road comparisons retain the side of zero for small sampled margins and gradients', async (t) => {
+  const { page } = await fixture(t, 320, 620);
+  const { field, measured, result } = controls(page);
+  await page.goto(app + '#lab/road');
+  await measured();
+  await field('source').selectOption('pressures');
+  const bar = field('bar');
+  await bar.nth(0).fill('0.75');
+  await bar.nth(2).fill('0.72');
+  for (const [at, expected] of [
+    ['0.46465', '-0.0000179 bar'],
+    ['0.46469', '+0.0000217 bar'],
+  ]) {
+    await bar.nth(1).fill(at);
+    await measured();
+    const actual = await result.locator('strong').innerText();
+    assert.equal(actual, expected);
+    assert.ok((await page.locator('.tool-preview').innerText()).includes(expected));
+    await fits(page);
+  }
+  assert.deepEqual(await page.evaluate(() => [0, -1.6e-6, 1.9e-6, -0.005, 1.25].map(DS.modelView.pct)), [
+    '0%',
+    '-0.00016%',
+    '0.00019%',
+    '-0.5%',
+    '125%',
+  ]);
+});
+test('the descent switch on a repeat dive keeps return checks and oxygen warnings distinct', async (t) => {
+  const { page } = await fixture(t, 390, 844);
+  await page.goto(app + '#lab');
+  await require('./interval-study.cjs').repeatSwitch(page);
   await fits(page);
 });

@@ -17,7 +17,7 @@
     "component": {
       "type": "application",
       "name": "DiveSlate",
-      "version": "58b08b3158506c8d17f210478186a051b511eabdb176ae392f87850b9e0b562d",
+      "version": "18717cc50281f9aeb5b36dc290ae26905e339b26603ef1118e6cf064e30cea9c",
       "bom-ref": "diveslate",
       "licenses": [
         {
@@ -29,7 +29,7 @@
       "properties": [
         {
           "name": "diveslate:manifest:sha256",
-          "value": "58b08b3158506c8d17f210478186a051b511eabdb176ae392f87850b9e0b562d"
+          "value": "18717cc50281f9aeb5b36dc290ae26905e339b26603ef1118e6cf064e30cea9c"
         }
       ]
     }

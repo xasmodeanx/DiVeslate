@@ -31,6 +31,7 @@ def checkout(target):
         "tools/check-grid.cjs",
         "tools/browser.cjs",
         "tools/calculate.cjs",
+        "tools/study-text.cjs",
         "tools/public-files.txt",
         "tests/planners.test.cjs",
         "tests/physics.test.cjs",

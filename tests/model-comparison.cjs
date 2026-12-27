@@ -14,6 +14,7 @@ function sample(state, gf) {
 }
 
 function compare(q) {
+  if (q.search) return P.noStop(q.search);
   if (q.legs) {
     let state = M.equilibrium(q.stationBar);
     const samples = [sample(state, q.gf)];
@@ -35,6 +36,13 @@ function compare(q) {
   };
   const points = q.times.map(audit);
   return {
+    intervals: result.steps.flatMap((b, i) => {
+      if (!['ascent', 'stop'].includes(b.phase)) return [];
+      const a = result.steps[i - 1];
+      return [
+        [a.timeMin, b.timeMin, a.state.ambientBar, b.state.ambientBar, a.gf, b.gf, b.mix.o2, b.mix.he],
+      ];
+    }),
     samples: points.map((p) => sample(p.state, p.gf)),
     factors: points.map((p) => p.gf),
     stops: result.stops.map((row) => [row.depthM, row.minutes]),

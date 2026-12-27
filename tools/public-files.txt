@@ -26,6 +26,7 @@ planners/shared/src/gas.js
 planners/shared/src/gate.js
 planners/shared/src/guest-plan.js
 planners/shared/src/instrument.js
+planners/shared/src/intervals.js
 planners/shared/src/itinerary.js
 planners/shared/src/legs.js
 planners/shared/src/limits.js

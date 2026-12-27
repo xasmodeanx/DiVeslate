@@ -3,7 +3,7 @@
   'use strict';
   const { el, box, text, btn, tool, icon, link, heading, callout, select, fmt } = DS;
   const { quantity: q, form, environment, take } = DS.fields;
-  const P = DivePlanning,
+  const P = typeof DivePlanning === 'undefined' ? null : DivePlanning,
     M = DiveExposure;
   const group = { people: [], road: null, editing: null };
   const resetGroup = () => {
@@ -23,12 +23,12 @@
         el(
           'p',
           {},
-          'Open circuit · ZH-L16C. The technical model uses a 4-minute nitrogen and 1.51-minute helium first compartment. GF means gradient factor.',
+          'Open circuit · ZH-L16C. The model uses 16 compartments to represent gas uptake and release at different rates. In the first, nitrogen takes 4 minutes to close half the pressure gap and helium takes 1.51 minutes at constant pressure. GF means gradient factor.',
         ),
         el(
           'p',
           {},
-          'The model checks a direct ascent on the last level gas first. For decompression, it uses a 3 m grid, one-minute stop increments and a gradient factor that increases from the first stop to the surface. Switches take no time.',
+          'The model checks a direct ascent on the last level gas first. For decompression, it uses a 3 m grid, one-minute stop increments and a gradient factor that increases from the first stop to the surface. Switches take no time. A check covers each ascent and stop, including the time between plotted samples. Failure to finish a check withholds the table.',
         ),
         el(
           'p',
@@ -214,11 +214,17 @@
       tabindex: -1,
     });
     const summary = el('span', { class: 'tool-preview', role: 'status', id: 'profile-status' });
+    const jumpLabel = text('View profile');
     const jump = btn(
-      'View profile',
+      jumpLabel,
       () => {
-        result.focus({ preventScroll: true });
-        result.scrollIntoView({ block: 'start' });
+        const target = current
+          ? result
+          : Array.from(inputs.querySelectorAll('[aria-invalid="true"]:not([disabled])')).find(
+              (node) => node.getClientRects().length,
+            ) || title;
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: current ? 'start' : 'center' });
       },
       'arrow-down',
     );
@@ -524,12 +530,14 @@
       if (!alive) return;
       try {
         const input = read();
-        const plan = P.plan(input);
+        const plan = DS.fields.study('plan', input);
         result.replaceChildren();
         disposeChart = DS.modelView.profile(result, plan);
         summary.textContent =
           'Study · ' + fmt(plan.runtimeMin, 1) + ' min total · ' + fmt(plan.stopMin, 0) + ' min stops';
         current = { input, plan };
+        jumpLabel.textContent = 'View profile';
+        jump.disabled = false;
         back.disabled = false;
         next.disabled = !more && history.length >= 11;
         add.disabled = more || (slot === null && group.people.length >= 12);
@@ -555,9 +563,17 @@
           error instanceof RangeError
             ? (error.prefix ?? '') + editor.describe(error)
             : 'Check the selected inputs. No result is available.';
-        summary.textContent = 'No study · ' + message;
+        const extra = error.code?.startsWith?.('interval-')
+          ? slot !== null
+            ? ' The group keeps its earlier history.'
+            : ' This draft stays out of the road study.'
+          : '';
+        summary.textContent = 'No study · ' + message + extra;
+        mobile.classList.add('preview-caution');
+        jumpLabel.textContent = 'Review inputs';
+        jump.disabled = false;
         editor.feedback(summary.id, error);
-        result.replaceChildren(callout('No profile available', message, 'warn'));
+        result.replaceChildren(callout('No profile available', message + extra, 'warn'));
       }
     }
     function schedule(immediate = false) {
@@ -571,6 +587,8 @@
       disposeChart = null;
       back.disabled = next.disabled = add.disabled = true;
       result.replaceChildren(el('p', { class: 'muted' }, 'Checking this profile…'));
+      mobile.classList.remove('preview-caution');
+      jump.disabled = true;
       summary.textContent = 'Checking this profile…';
       if (immediate === true) compute();
       else timer = setTimeout(compute, 115);
@@ -631,7 +649,11 @@
         picker,
         btn('Start over', () => switchTo(presets('air'), [], null), 'rotate-ccw', 'plain-button'),
       ),
-      link(count ? 'Road study · ' + count + ' in group' : 'Road study', '#lab/road', 'mountain-snow'),
+      link(
+        count ? 'Road study · ' + count + ' in group' : 'Road study · example',
+        '#lab/road',
+        'mountain-snow',
+      ),
     );
     root.append(
       heading(

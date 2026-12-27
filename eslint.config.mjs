@@ -29,6 +29,7 @@ const api = [
   'checkWorkspace',
   'CoveSettings',
   'DiveExposure',
+  'DiveIntervals',
   'DiveJourney',
   'DivePlanning',
   'DiveProfile',

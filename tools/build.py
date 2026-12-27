@@ -26,6 +26,7 @@ SHARED_MODELS = (
     "team",
     "budget",
     "exposure",
+    "intervals",
     "planning",
     "road",
     "toolbox",
@@ -296,7 +297,14 @@ def build_site(row, path, root=PLANNERS):
     copy_public(
         root / "shared",
         path,
-        skip={"src/config.js", "src/exposure.js", "src/planning.js", "src/road.js", "src/toolbox.js"},
+        skip={
+            "src/config.js",
+            "src/exposure.js",
+            "src/intervals.js",
+            "src/planning.js",
+            "src/road.js",
+            "src/toolbox.js",
+        },
     )
     if "family" in row:
         copy_public(root / "families" / row["family"], path)

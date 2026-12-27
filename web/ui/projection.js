@@ -14,6 +14,7 @@
     'core/estimates.js',
     'core/nitrogen.js',
     'core/exposure.js',
+    'core/intervals.js',
     'core/planning.js',
     'core/toolbox.js',
     'ui/fields.js',

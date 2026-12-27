@@ -1010,3 +1010,25 @@ test('four saved video questions retain their own activity and paused time after
   await room.locator('.class-ended h1').waitFor();
   assert.equal(await room.locator('video, .observation').count(), 0);
 });
+test('offline interval checks preserve earlier group history until lock and then clear it', async (t) => {
+  const { rejectGroupEdit } = require('./interval-study.cjs');
+  const { page } = await fixture(t, 1280, 870, { offline: true });
+  await open(page, 'lab');
+  await rejectGroupEdit(page);
+  await fits(page);
+  await button(page, 'Lock workspace').click();
+  await sealed(page);
+  await page.locator('#unlock-file').setInputFiles(key);
+  await alive(page);
+  await page.goto(uri + '#lab');
+  await page.getByRole('link', { name: 'Road study · example' }).waitFor();
+  assert.equal(await page.getByRole('link', { name: /in group/ }).count(), 0);
+});
+test('offline studies separate an earlier travel switch from ascent on the next dive', async (t) => {
+  const { page } = await fixture(t, 1280, 870, { offline: true });
+  await open(page, 'lab');
+  await require('./interval-study.cjs').repeatSwitch(page);
+  await fits(page);
+  await button(page, 'Lock workspace').click();
+  await sealed(page);
+});

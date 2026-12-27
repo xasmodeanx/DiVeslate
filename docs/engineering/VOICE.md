@@ -33,6 +33,10 @@ An input error belongs to the field that needs attention. Keep it readable at ph
 
 Separate the entered gas, a calculated target and a graph comparison. State which one a warning describes. Changing display units keeps the point the person was examining. A change to the profile starts a fresh comparison. If a number would round onto a crossed limit, keep more precision or give its relation to the limit.
 
+For a no-stop comparison, say when the ascent starts. Keep the time of an observed excess separate from the start of the leg. A failed model check can leave every field syntactically valid. Name the affected leg, explain why the table is unavailable and give the person a way back to the inputs. An unfinished check leaves the result unknown.
+
+For a road comparison, distinguish the time already out, the group’s additional delay and elapsed driving time. Say which history the group holds. Identify an example group before the user follows its link. Describe both extrema as sampled. Name the diver and instant for each. Keep the travel warning beside the value, including a positive value.
+
 ### Visual direction
 
 Use the dive-dark theme on phones and desktops. Juniper Breaks sets the tone for a welcome, short choices and recovery. Blue Hole sets the visual reference for inspecting a place from different angles. Trinidad’s whole-lake view gives the visitor a wider frame of reference.
